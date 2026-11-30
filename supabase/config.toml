@@ -1,0 +1,11 @@
+# Supabase CLI config. Only used locally and in CI (`supabase db start` + `supabase test db`, job `database`).
+# The hosted project is linked through the Supabase GitHub integration: on push to main it applies new files in
+# supabase/migrations/ (branching off; auth settings live in the dashboard, so nothing here reaches production).
+project_id = "getazcertified"
+
+[db]
+major_version = 17
+
+[db.seed]
+# No seed data: the tests insert their own rows.
+enabled = false
