@@ -35,6 +35,10 @@ env:
   PAGES_PROJECT: getazcertified
   WRANGLER_VERSION: 4.160.0
   NEXT_TELEMETRY_DISABLED: '1'
+  # Prod Supabase project (sign-in + leaderboards). Public by design: every visitor's browser gets both, and RLS +
+  # grants in supabase/migrations are the boundary. In the file, not repo variables, so fork PRs build the same site.
+  SUPABASE_URL: https://lcafnlimmydhwbplnfdm.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_3fpnYBOwR6ROA5gN8SPaQg_Lcu_ylAr
   SUPABASE_CLI_VERSION: 3.2.0
   SUPABASE_CLI_SHA256: fb88b175a817563505be02c60872060bcb8d5c869a1aa5656eaeb085d4a2f1e4
 
@@ -259,9 +263,17 @@ jobs:
           NEXT_PUBLIC_SITE_MODE: preview
           NEXT_PUBLIC_SITE_URL: https://getazcertified.com
           NEXT_PUBLIC_SITE_REPO: Toonssen/getazcertified
+          # Gauntlet, Time Trial, leaderboards and GitHub sign-in against the prod Supabase project (top-level env);
+          # assemble.py allows exactly this origin in the CSP.
+          NEXT_PUBLIC_CHALLENGES: 'on'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
       - name: Assemble app + landing page, generate CSP
         if: hashFiles('app/package-lock.json') != ''
         run: python3 scripts/assemble.py app/out dist
+        env:
+          NEXT_PUBLIC_CHALLENGES: 'on'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_URL }}
       - name: Landing page only (no app released yet)
         if: hashFiles('app/package-lock.json') == ''
         run: cp -r site dist
@@ -301,6 +313,7 @@ jobs:
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
           E2E_PREVIEW: '1'
+          E2E_CHALLENGES: '1'
         run: |
           set -euo pipefail
           python3 scripts/serve.py dist 4173 > "$RUNNER_TEMP/serve.log" 2>&1 &
