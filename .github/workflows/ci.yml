@@ -4,8 +4,11 @@ name: ci
 #
 # Who changes what (job `check` enforces it):
 # - questions and their docs are owned here: anyone, also from a fork, opens a PR (CONTRIBUTING.md);
-# - the app (app/, .node-version) arrives only as release PRs (snapshots from the development repo);
+# - the app (app/, .node-version) and the database schema (supabase/) arrive only as release PRs (snapshots from the
+#   development repo, tested there against its own Supabase project first);
 # - the rest (.github/, site/, scripts) only from branches of this repo.
+# Database: merging a release PR that changes supabase/migrations/ applies them to the prod Supabase project at once
+# (Supabase GitHub integration, branching off). Job `database` runs the pgTAP tests first when supabase/ changed.
 # Job `questions` also leaves a feedback artifact on PRs; pr-feedback.yml turns it into a comment + labels.
 #
 # Security: permissions {} at the top and least privilege per job; checkout without persisted credentials; only
@@ -32,6 +35,8 @@ env:
   PAGES_PROJECT: getazcertified
   WRANGLER_VERSION: 4.160.0
   NEXT_TELEMETRY_DISABLED: '1'
+  SUPABASE_CLI_VERSION: 3.2.0
+  SUPABASE_CLI_SHA256: fb88b175a817563505be02c60872060bcb8d5c869a1aa5656eaeb085d4a2f1e4
 
 jobs:
   check:
@@ -55,14 +60,14 @@ jobs:
           changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
           # Kept in sync with the dev repo's infra/sync-from-prod.sh (CONTRIBUTOR_PATHS).
           contributor='^(questions/|docs/question-style/|scripts/(test_)?check_questions\.py$|cspell\.json$|CONTRIBUTING\.md$)'
-          release='^(app/|\.node-version$)'
+          release='^(app/|\.node-version$|supabase/)'
           fail() { echo "::error::$1"; printf '%s\n' "$2" | head -20; exit 1; }
           if [[ "$HEAD_REF" == release/* && "$HEAD_REPO" == "$GITHUB_REPOSITORY" ]]; then
             other=$(grep -vE "$release" <<<"$changed" || true)
-            [[ -z "$other" ]] || fail "A release PR carries only app/ and .node-version; questions are changed by PRs here. Other paths:" "$other"
+            [[ -z "$other" ]] || fail "A release PR carries only app/, .node-version and supabase/; questions are changed by PRs here. Other paths:" "$other"
           else
             app=$(grep -E "$release" <<<"$changed" || true)
-            [[ -z "$app" ]] || fail "The site's code (app/) is released from the development repo and isn't open to pull requests yet; please open an issue instead (https://github.com/Toonssen/getazcertified/issues/new/choose). Paths:" "$app"
+            [[ -z "$app" ]] || fail "The site's code (app/) and database schema (supabase/) are released from the development repo and aren't open to pull requests yet; please open an issue instead (https://github.com/Toonssen/getazcertified/issues/new/choose). Paths:" "$app"
             if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
               outside=$(grep -vE "$contributor" <<<"$changed" || true)
               [[ -z "$outside" ]] || fail "Pull requests from a fork can change the questions and their docs (questions/, docs/question-style/, cspell.json, CONTRIBUTING.md, the question checker). For anything else please open an issue. Paths:" "$outside"
@@ -178,6 +183,54 @@ jobs:
         run: npm test
         working-directory: app
 
+  database:
+    # supabase/ (schema + pgTAP tests) only arrives in release PRs. When a PR or push changes it, apply the migrations
+    # to a local Postgres (Supabase CLI, pinned release, checksum verified, Docker on the runner) and run the tests and
+    # the schema linter. Otherwise the job passes at once, so question PRs don't wait for Docker pulls.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Did supabase/ change?
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d supabase ]]; then run=false
+          elif [[ "$EVENT" == pull_request ]]; then
+            run=$(git diff --quiet "origin/${BASE_REF}...HEAD" -- supabase && echo false || echo true)
+          elif [[ "$EVENT" == push ]] && git rev-parse -q --verify HEAD^ >/dev/null; then
+            run=$(git diff --quiet HEAD^ HEAD -- supabase && echo false || echo true)
+          else run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "supabase/ changed: $run"
+      - name: Supabase CLI (pinned release, checksum verified)
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          tarball="supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" "https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}/$tarball"
+          echo "${SUPABASE_CLI_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" supabase
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Start Postgres and apply supabase/migrations
+        if: steps.changes.outputs.run == 'true'
+        run: supabase db start
+      - name: pgTAP tests
+        if: steps.changes.outputs.run == 'true'
+        run: supabase test db
+      - name: Schema lint (fails on warnings)
+        if: steps.changes.outputs.run == 'true'
+        run: supabase db lint --level warning --fail-on warning
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -259,7 +312,7 @@ jobs:
         run: cat "$RUNNER_TEMP/serve.log" || true
 
   deploy:
-    needs: [ check, questions, unit, build, e2e ]
+    needs: [ check, questions, unit, database, build, e2e ]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

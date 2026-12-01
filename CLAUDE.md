@@ -8,7 +8,7 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
     the cert registry), `docs/question-style/`, `scripts/check_questions.py` + `scripts/test_check_questions.py`,
     `cspell.json`, `CONTRIBUTING.md`. The dev repo pulls them back with its `infra/sync-from-prod.sh`; robertt's own
     questions go through PRs here too.
-  - **The app** (`app/`, `.node-version`) arrives only as release PRs `Release dev@<sha>` from `release/*` branches of
+  - **The app** (`app/`, `.node-version`) and the **database schema** (`supabase/`: migrations + pgTAP tests) arrive only as release PRs `Release dev@<sha>` from `release/*` branches of
     this repo (dev's `infra/release-to-prod.sh`, leak gate first); a release PR may carry nothing else. Dependabot opens
     no npm PRs here (`open-pull-requests-limit: 0`).
   - **Everything else** (`.github/`, `site/`, other `scripts/`, README/CLAUDE/SECURITY) only from branches of this repo.
@@ -18,10 +18,14 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
   `pr-feedback`; `pr-feedback.yml` (workflow_run, main's code only, `pull-requests: write`) runs
   `scripts/pr_feedback.py`: one sticky comment + labels (`content`, `new-question`, `reword`, `certification`,
   `cert:<id>`, `site`, `deps`). Labels must exist in the repo (`cert:<id>` is only applied when it does).
-- **CI** (`.github/workflows/ci.yml`): `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `build` (Next export with
+- **CI** (`.github/workflows/ci.yml`): `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `database`, `build` (Next export with
   `NEXT_PUBLIC_SITE_MODE=preview`, then `scripts/assemble.py`: landing page at `/`, challenges removed, `_headers` with a
   CSP whose `script-src` holds the sha256 of every inline script, no `unsafe-inline`), `e2e` (Playwright against the built
   site served by `scripts/serve.py` with those headers, failing on any CSP violation/console error/third-party request).
+- **Database**: Supabase project for prod, linked to this repo by the Supabase GitHub integration (branching off,
+  Deploy to production on): merging a release that changes `supabase/migrations/` applies it at once (see
+  `MAINTAINING.md` › "Merging"). Job `database` runs the pgTAP tests + schema lint when `supabase/` changed (Supabase
+  CLI `SUPABASE_CLI_VERSION`, release tarball checksum verified, no npm), else passes at once.
 - **Deploy**: job `deploy` after all checks, on main only → environment `production` (required reviewer approves each
   run, no admin bypass) → Azure OIDC → Key Vault → `wrangler pages deploy dist` to Pages project `getazcertified`.
   GitHub holds identifiers only (repo variables), **never secrets**.
@@ -32,7 +36,7 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
   contributor-facing change as ToonssenTest (dev repo `infra/contributor-flow-test.py`).
 - Run the dev repo's `infra/audit-prod-repo.sh` **before** merging any workflow or settings change here.
 - **main** is guarded by a ruleset with no bypass: PR only, signed commits, linear history, squash only, required
-  checks (`check`, `questions`, `unit`, `build`, `e2e`, CodeQL). Commits are signed with SSH (`gpg.format ssh`).
+  checks (`check`, `questions`, `unit`, `database`, `build`, `e2e`, CodeQL). Commits are signed with SSH (`gpg.format ssh`).
 - **Actions**: only GitHub-owned actions and `azure/login` are allowed, pinned by full commit SHA (tag in a comment);
   every workflow starts with `permissions: {}` and grants per job. No `pull_request_target`, no `${{ github.event.* }}`
   inside `run:`, `persist-credentials: false` on checkout, `npm ci --ignore-scripts`. `pr-feedback.yml` (`workflow_run`, write token, also for fork PRs and the first-timer

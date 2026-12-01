@@ -60,6 +60,10 @@ question's id).
   bottom first; it doesn't take `-R`). Linking also runs the checks on every PR in the stack, not just the bottom one.
   Merging the top PR lands the whole stack on main, bottom up; over the API that's
   `PUT /repos/Toonssen/getazcertified/pulls/<top>/merge-async` with `merge_method=squash` and the head `sha`.
+- A release PR that changes `supabase/migrations/` changes the live database the moment it merges: the Supabase GitHub
+  integration applies new migrations to the prod project on push to main, while the site deploy still waits for
+  approval. So a migration must work with the site that is live (add columns and tables first, remove old ones in a
+  later release), released migration files are never edited (write a new one), and job `database` must be green.
 - After every merge to main, check that a `ci` run started for the new commit (`gh run list -R Toonssen/getazcertified
   --branch main`). Once (2026-11-28) a merge started none; `gh workflow run ci.yml -R Toonssen/getazcertified --ref main`
   starts it, and the deploy still waits for approval.
