@@ -222,19 +222,20 @@ h1 {
 }
 .button-outline:hover { background: var(--primary-soft); }
 
-/* Footer: the app's footer text. */
+/* Footer: the app's footer, one line of links plus small print. */
 .foot {
   border-top: 1px solid var(--border);
-  max-width: 760px;
+  max-width: 960px;
   width: calc(100% - 32px);
   margin: 0 auto;
-  padding: 24px 0 32px;
+  padding: 16px 0;
   text-align: center;
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.foot p { margin: 0 0 8px; }
-.foot p:last-child { margin: 0; }
+.foot p { margin: 0; }
+.foot span { white-space: nowrap; }
+.foot .fine { margin-top: 4px; font-size: 11px; opacity: 0.8; }
 
 @media (min-width: 640px) {
   .bar-inner { padding: 0 32px; height: 64px; }
