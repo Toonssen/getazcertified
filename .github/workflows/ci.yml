@@ -43,6 +43,39 @@ env:
   SUPABASE_CLI_SHA256: fb88b175a817563505be02c60872060bcb8d5c869a1aa5656eaeb085d4a2f1e4
 
 jobs:
+  # Docs-only PRs (only the paths in `docs` below) skip unit, build and e2e: those read app/, questions/, site/ and
+  # scripts/, never these docs. Fail-closed: any other path, every push to main and a manual run → everything runs.
+  # A job skipped by its `if` (or because a job it needs was skipped) counts as passed for required checks.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Docs only?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          docs='^(CLAUDE\.md|MAINTAINING\.md|CONTRIBUTING\.md|README\.md|\.claude/|docs/)'
+          site=true
+          if [[ "$EVENT" == pull_request ]]; then
+            changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
+            other=$(grep -vE "$docs" <<<"$changed" || true)
+            style=$(grep -E '^docs/question-style/' <<<"$changed" || true)
+            [[ -n "$changed" && -z "$other" && -z "$style" ]] && site=false
+          fi
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "site/app checks needed: $site"
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -166,6 +199,8 @@ jobs:
           retention-days: 3
 
   unit:
+    needs: [ changes ]
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -236,6 +271,8 @@ jobs:
         run: supabase db lint --level warning --fail-on warning
 
   build:
+    needs: [ changes ]
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
