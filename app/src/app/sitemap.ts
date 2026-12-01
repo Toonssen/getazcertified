@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   if (IS_PREVIEW) return entries;
 
   // Static paths (no cert param)
-  const staticPaths = ["/", "/practice-tests"];
+  const staticPaths = ["/", "/practice-tests", "/privacy"];
 
   for (const path of staticPaths) {
     for (const locale of SUPPORTED_LOCALES) {
