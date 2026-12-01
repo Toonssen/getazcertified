@@ -19,9 +19,12 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
   `scripts/pr_feedback.py`: one sticky comment + labels (`content`, `new-question`, `reword`, `certification`,
   `cert:<id>`, `site`, `deps`). Labels must exist in the repo (`cert:<id>` is only applied when it does).
 - **CI** (`.github/workflows/ci.yml`): `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `database`, `build` (Next export with
-  `NEXT_PUBLIC_SITE_MODE=preview`, then `scripts/assemble.py`: landing page at `/`, challenges removed, `_headers` with a
-  CSP whose `script-src` holds the sha256 of every inline script, no `unsafe-inline`), `e2e` (Playwright against the built
-  site served by `scripts/serve.py` with those headers, failing on any CSP violation/console error/third-party request).
+  `NEXT_PUBLIC_SITE_MODE=preview` + `NEXT_PUBLIC_CHALLENGES=on` and the prod Supabase URL/publishable key from the
+  workflow's top-level env, public by design), then `scripts/assemble.py`: landing page at `/`, `_headers` with a
+  CSP whose `script-src` holds the sha256 of every inline script, no `unsafe-inline`; with the challenges on it allows
+  exactly that Supabase origin (`connect-src`) and `avatars.githubusercontent.com` (`img-src`), off = challenges removed), `e2e` (Playwright against the built
+  site served by `scripts/serve.py` with those headers, failing on any CSP violation/console error/third-party request;
+  `E2E_CHALLENGES=1` covers the challenge pages with Supabase and avatars mocked after the CSP check).
 - **Database**: Supabase project for prod, linked to this repo by the Supabase GitHub integration (branching off,
   Deploy to production on): merging a release that changes `supabase/migrations/` applies it at once (see
   `MAINTAINING.md` › "Merging"). Job `database` runs the pgTAP tests + schema lint when `supabase/` changed (Supabase

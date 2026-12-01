@@ -1,8 +1,9 @@
-"""Tests for scripts/assemble.py: the landing page's contributor section. Run: python -m unittest discover -s scripts"""
+"""Tests for scripts/assemble.py: contributor section, challenges switch, CSP. Run: python -m unittest discover -s scripts"""
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -30,8 +31,28 @@ def fake_out(root: Path, people: list[dict] | str | None) -> Path:
     return out
 
 
-def run(out: Path, dist: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(SCRIPT), str(out), str(dist)], capture_output=True, text=True)
+def run(out: Path, dist: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    clean = {k: v for k, v in os.environ.items() if k not in ("NEXT_PUBLIC_CHALLENGES", "NEXT_PUBLIC_SUPABASE_URL")}
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), str(out), str(dist)], capture_output=True, text=True, env={**clean, **(env or {})}
+    )
+
+
+def with_challenges(out: Path) -> Path:
+    (out / "en" / "challenges").mkdir(parents=True)
+    (out / "en" / "challenges.html").write_text("<!doctype html><title>c</title>", encoding="utf-8")
+    (out / "en" / "challenges" / "gauntlet.html").write_text("<!doctype html><title>g</title>", encoding="utf-8")
+    return out
+
+
+SUPA = "https://lcafnlimmydhwbplnfdm.supabase.co"
+
+
+def csp_of(dist: Path) -> str:
+    for line in (dist / "_headers").read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("Content-Security-Policy:"):
+            return line.split(":", 1)[1].strip()
+    raise AssertionError("no CSP in _headers")
 
 
 class LoadContributors(unittest.TestCase):
@@ -112,3 +133,44 @@ class EndToEnd(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Challenges(unittest.TestCase):
+    def test_off_by_default_removes_them_and_keeps_the_strict_csp(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            dist = Path(d) / "dist"
+            r = run(with_challenges(fake_out(Path(d), None)), dist, {"NEXT_PUBLIC_SUPABASE_URL": SUPA})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertFalse(list(dist.rglob("*challenges*")))
+            csp = csp_of(dist)
+            self.assertIn("connect-src 'self';", csp)
+            self.assertIn("img-src 'self' data:;", csp)
+            self.assertNotIn("supabase", csp)
+
+    def test_on_keeps_them_and_allows_exactly_supabase_and_avatars(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            dist = Path(d) / "dist"
+            env = {"NEXT_PUBLIC_CHALLENGES": "on", "NEXT_PUBLIC_SUPABASE_URL": SUPA + "/"}
+            r = run(with_challenges(fake_out(Path(d), None)), dist, env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("challenges on", r.stdout)
+            self.assertTrue((dist / "en" / "challenges" / "gauntlet.html").exists())
+            csp = csp_of(dist)
+            self.assertIn(f"connect-src 'self' {SUPA};", csp)
+            self.assertIn("img-src 'self' data: https://avatars.githubusercontent.com;", csp)
+            self.assertIn("default-src 'none'", csp)
+
+    def test_on_without_a_valid_supabase_url_fails(self) -> None:
+        for url in ("", "https://evil.example.com", "http://lcafnlimmydhwbplnfdm.supabase.co", SUPA + ".evil.com"):
+            with self.subTest(url=url), tempfile.TemporaryDirectory() as d:
+                env = {"NEXT_PUBLIC_CHALLENGES": "on", "NEXT_PUBLIC_SUPABASE_URL": url}
+                r = run(with_challenges(fake_out(Path(d), None)), Path(d) / "dist", env)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("NEXT_PUBLIC_SUPABASE_URL", r.stderr)
+
+    def test_on_but_build_without_challenges_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            env = {"NEXT_PUBLIC_CHALLENGES": "on", "NEXT_PUBLIC_SUPABASE_URL": SUPA}
+            r = run(fake_out(Path(d), None), Path(d) / "dist", env)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("no en/challenges.html", r.stderr)

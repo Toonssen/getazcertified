@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Assemble the deployable site: the built app (app/out) + the landing page (site/) -> dist/. Standard library only.
 
-- copies app/out, then removes what the sneak peek doesn't serve: challenges, the root redirect, Next's 404 pages
+- copies app/out, then removes what the sneak peek doesn't serve: the root redirect, Next's 404 pages, and the
+  challenges unless NEXT_PUBLIC_CHALLENGES=on (then NEXT_PUBLIC_SUPABASE_URL must name the prod Supabase project)
 - puts the landing page at / (site/index.html + its CSS, fonts, icon) and the static site/404.html as the 404 page
 - fills the landing page's <!-- contributors --> marker with the public repo's contributors (count + same-origin avatars),
   read from contributors/contributors.json that the app build saved (app/scripts/fetch-contributors.mjs)
 - writes dist/_headers: the security headers from site/_headers, with a Content-Security-Policy whose script-src is
   'self' plus the sha256 of every inline executable <script> in the built pages (no 'unsafe-inline', no 'unsafe-eval');
-  /en/* gets X-Robots-Tag noindex; Next's hashed static files are cached as immutable
+  /en/* gets X-Robots-Tag noindex; Next's hashed static files are cached as immutable. With the challenges on, the
+  CSP also allows that Supabase origin (connect-src) and GitHub avatars (img-src), nothing else
 - fails when a page loads anything from another origin or a _headers line passes Cloudflare's 2,000-character limit
 
 Usage: python3 scripts/assemble.py [app/out] [dist]
@@ -19,6 +21,7 @@ import base64
 import hashlib
 import html as htmllib
 import json
+import os
 import re
 import shutil
 import sys
@@ -132,22 +135,58 @@ def remove(path: Path) -> None:
     elif path.exists():
         path.unlink()
 
+SUPABASE_URL_RE = re.compile(r"https://[a-z0-9]{20}\.supabase\.co")
+AVATAR_ORIGIN = "https://avatars.githubusercontent.com"
+
+
+def challenges_origin(env: dict[str, str]) -> str | None:
+    """The Supabase origin when the build has the challenges on, None when they are off. Half a config fails."""
+    if env.get("NEXT_PUBLIC_CHALLENGES") != "on":
+        return None
+    url = env.get("NEXT_PUBLIC_SUPABASE_URL", "").rstrip("/")
+    if not SUPABASE_URL_RE.fullmatch(url):
+        fail(f"NEXT_PUBLIC_CHALLENGES=on needs NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co, got {url!r}")
+    return url
+
+
+def build_csp(hashes: set[str], supabase: str | None) -> str:
+    return "; ".join([
+        "default-src 'none'",
+        "script-src 'self' " + " ".join(sorted(hashes)),
+        "style-src 'self'",
+        "font-src 'self'",
+        "img-src 'self' data:" + (f" {AVATAR_ORIGIN}" if supabase else ""),
+        "connect-src 'self'" + (f" {supabase}" if supabase else ""),
+        "manifest-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+        "upgrade-insecure-requests",
+    ]).replace("'self' ;", "'self';")
+
 
 def main() -> None:
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "app" / "out"
     dist = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "dist"
     if not (src / "en.html").exists():
         fail(f"{src} doesn't look like a built app (no en.html)")
+    supabase = challenges_origin(dict(os.environ))
     remove(dist)
     shutil.copytree(src, dist)
 
     # Not part of the sneak peek.
-    for p in list(dist.glob("en/challenges*")) + [dist / n for n in ("index.html", "index.txt", "404.html", "_headers")]:
+    for p in [dist / n for n in ("index.html", "index.txt", "404.html", "_headers")]:
         remove(p)
     for p in dist.glob("_not-found*"):
         remove(p)
-    if any(dist.rglob("*challenges*")):
-        fail(f"challenge files left: {[str(p) for p in dist.rglob('*challenges*')][:5]}")
+    if supabase:
+        if not (dist / "en" / "challenges.html").exists():
+            fail("NEXT_PUBLIC_CHALLENGES=on but the build has no en/challenges.html")
+    else:
+        for p in dist.glob("en/challenges*"):
+            remove(p)
+        if any(dist.rglob("*challenges*")):
+            fail(f"challenge files left: {[str(p) for p in dist.rglob('*challenges*')][:5]}")
 
     # Landing page at / (the app's robots.txt, built in preview mode, wins over the landing one).
     for item in SITE.iterdir():
@@ -190,19 +229,7 @@ def main() -> None:
         name, _, value = line.strip().partition(":")
         base[name.strip()] = value.strip()
 
-    csp = "; ".join([
-        "default-src 'none'",
-        "script-src 'self' " + " ".join(sorted(hashes)),
-        "style-src 'self'",
-        "font-src 'self'",
-        "img-src 'self' data:",
-        "connect-src 'self'",
-        "manifest-src 'self'",
-        "base-uri 'none'",
-        "form-action 'none'",
-        "frame-ancestors 'none'",
-        "upgrade-insecure-requests",
-    ]).replace("'self' ;", "'self';")
+    csp = build_csp(hashes, supabase)
     base["Content-Security-Policy"] = csp
 
     lines = ["/*"] + [f"  {k}: {v}" for k, v in base.items()]
@@ -215,7 +242,7 @@ def main() -> None:
     (dist / "_headers").write_text("\n".join(lines), encoding="utf-8")
 
     pages = len(list(dist.rglob("*.html")))
-    print(f"assemble: {pages} pages, {shown} contributors, {len(hashes)} inline script hashes, CSP {len(csp)} chars -> {dist}")
+    print(f"assemble: {pages} pages, {shown} contributors, {len(hashes)} inline script hashes, CSP {len(csp)} chars, challenges {'on' if supabase else 'off'} -> {dist}")
 
 
 if __name__ == "__main__":
