@@ -32,4 +32,20 @@ describe("site identity", () => {
     const site = await loadSite();
     expect(site.IS_PREVIEW).toBe(false);
   });
+
+  it("has challenges in the full site", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_MODE", undefined);
+    vi.stubEnv("NEXT_PUBLIC_CHALLENGES", undefined);
+    expect((await loadSite()).CHALLENGES_ENABLED).toBe(true);
+  });
+
+  it("hides challenges in the sneak peek unless NEXT_PUBLIC_CHALLENGES=on", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_MODE", "preview");
+    vi.stubEnv("NEXT_PUBLIC_CHALLENGES", undefined);
+    expect((await loadSite()).CHALLENGES_ENABLED).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_CHALLENGES", "true");
+    expect((await loadSite()).CHALLENGES_ENABLED).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_CHALLENGES", "on");
+    expect((await loadSite()).CHALLENGES_ENABLED).toBe(true);
+  });
 });

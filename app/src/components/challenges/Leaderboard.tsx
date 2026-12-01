@@ -10,6 +10,7 @@
 import type { LeaderboardEntry } from "@/types/challenges";
 import { useTranslations } from "next-intl";
 import { Trophy } from "lucide-react";
+import { GitHubAvatar } from "@/components/GitHubAvatar";
 
 const MAX_ENTRIES = 5;
 
@@ -58,13 +59,7 @@ export function Leaderboard({ entries, scoreLabel }: LeaderboardProps) {
           </div>
 
           {/* Avatar + Username */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={entry.avatarUrl ?? `https://github.com/${entry.githubUsername}.png?size=60`}
-            alt=""
-            loading="lazy"
-            className="size-5 rounded-full shrink-0"
-          />
+          <GitHubAvatar url={entry.avatarUrl} username={entry.githubUsername} className="size-5" />
           <span className="flex-1 truncate text-[13px] font-medium text-foreground">
             {entry.githubUsername}
           </span>

@@ -10,7 +10,7 @@ import { getCertCatalog } from "@/lib/questions";
 import { parseSupportedLocale } from "@/lib/questions";
 import { getContributors } from "@/lib/contributors";
 import { buildAlternates, OG_IMAGES } from "@/lib/seo";
-import { CONTRIBUTE_REPO_URL, IS_PREVIEW, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { CHALLENGES_ENABLED, CONTRIBUTE_REPO_URL, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -22,7 +22,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Home" });
   const title = SITE_TITLE;
-  const description = t(IS_PREVIEW ? "heroDescriptionPreview" : "heroDescription");
+  const description = t(CHALLENGES_ENABLED ? "heroDescription" : "heroDescriptionNoChallenges");
 
   return {
     title,
@@ -48,7 +48,7 @@ export default async function HomePage({ params }: Props) {
   const totalQuestions = catalog.reduce((sum, c) => sum + c.questionCount, 0);
   // Preview: no contributor list (it would load avatars from GitHub, a third-party origin).
   const contributors = getContributors();
-  const heroDescription = t(IS_PREVIEW ? "heroDescriptionPreview" : "heroDescription");
+  const heroDescription = t(CHALLENGES_ENABLED ? "heroDescription" : "heroDescriptionNoChallenges");
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -85,7 +85,7 @@ export default async function HomePage({ params }: Props) {
               <Play data-icon="inline-start" />
               {t("ctaPracticeTest")}
             </Button>
-            {!IS_PREVIEW && (
+            {CHALLENGES_ENABLED && (
             <Button
               variant="outline"
               render={<Link href={`/${locale}/challenges`} />}
@@ -101,12 +101,12 @@ export default async function HomePage({ params }: Props) {
           <Separator className="mt-10 sm:mt-12 mb-0" />
 
           {/* Stats row */}
-          <div className={`grid ${IS_PREVIEW ? "grid-cols-2" : "grid-cols-3"} gap-4 pt-6 sm:pt-8`}>
+          <div className={`grid ${CHALLENGES_ENABLED ? "grid-cols-3" : "grid-cols-2"} gap-4 pt-6 sm:pt-8`}>
             <div className="text-center sm:text-left">
               <div className="font-display text-[24px] sm:text-[28px] font-bold text-foreground tracking-tight">{totalQuestions}</div>
               <div className="text-[12px] sm:text-[13px] text-muted-foreground mt-0.5">{t("statQuestions")}</div>
             </div>
-            {!IS_PREVIEW && (
+            {CHALLENGES_ENABLED && (
             <div className="text-center sm:text-left">
               <div className="font-display text-[24px] sm:text-[28px] font-bold text-foreground tracking-tight">2</div>
               <div className="text-[12px] sm:text-[13px] text-muted-foreground mt-0.5">{t("statChallenges")}</div>
@@ -122,7 +122,7 @@ export default async function HomePage({ params }: Props) {
         {/* Right column: three layered cards — question, leaderboard, challenges (hidden on mobile, decorative) */}
         <div className="relative hidden lg:block h-[440px]">
           {/* Layer 1 (back, bottom-left): Challenge Modes compact */}
-          {!IS_PREVIEW && (
+          {CHALLENGES_ENABLED && (
           <Card className="absolute bottom-0 left-0 right-12 z-0 shadow-lg rounded-[20px] rotate-1 border-[1.5px]">
             <CardContent className="px-5 py-4">
               <div className="flex items-center gap-2 mb-3">
@@ -211,7 +211,7 @@ export default async function HomePage({ params }: Props) {
           </Card>
 
           {/* Layer 3 (front, top-right): Leaderboard — always on top */}
-          {!IS_PREVIEW && (
+          {CHALLENGES_ENABLED && (
           <Card className="absolute -top-2 -right-1 z-10 shadow-2xl rounded-[16px] rotate-3 transition-transform hover:rotate-2 hover:shadow-2xl border-[1.5px]">
             <CardContent className="px-4 py-3.5">
               <div className="flex items-center gap-1.5 mb-2.5">

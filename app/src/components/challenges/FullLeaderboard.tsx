@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { GitHubAvatar } from "@/components/GitHubAvatar";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
@@ -116,13 +117,7 @@ function Podium({ entries, currentUsername }: { entries: LeaderboardEntry[]; cur
                 rel="noopener noreferrer"
                 className="flex flex-col items-center gap-1.5 hover:opacity-80 transition-opacity"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={entry.avatarUrl ?? `https://github.com/${entry.githubUsername}.png?size=120`}
-                  alt=""
-                  loading="lazy"
-                  className={cn("rounded-full shrink-0", config.avatarSize, config.ring)}
-                />
+                <GitHubAvatar url={entry.avatarUrl} username={entry.githubUsername} className={cn(config.avatarSize, config.ring)} />
                 <span className="truncate text-[13px] font-semibold text-foreground hover:underline block min-w-0 w-full">
                   {entry.githubUsername}
                 </span>
@@ -179,13 +174,7 @@ function LeaderboardRow({ entry, isCurrentUser, t }: {
 
       {/* Avatar + Username + You badge */}
       <div className="flex items-center gap-2.5 min-w-0">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={entry.avatarUrl ?? `https://github.com/${entry.githubUsername}.png?size=60`}
-          alt=""
-          loading="lazy"
-          className="size-8 rounded-full shrink-0"
-        />
+        <GitHubAvatar url={entry.avatarUrl} username={entry.githubUsername} className="size-8" />
         <span className="truncate text-[14px] font-medium text-foreground">
           {entry.githubUsername}
         </span>
