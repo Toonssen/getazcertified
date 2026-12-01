@@ -14,11 +14,11 @@
     "deleteAccountFailed": "Deleting your account failed: {error}"
   },
   "Footer": {
-    "tagline": "Free practice questions for <link>Microsoft Azure certifications</link>, written from the Microsoft Learn documentation.",
-    "disclaimer": "getazcertified is an independent study site. It is not affiliated with, endorsed by or sponsored by Microsoft. Microsoft and Azure are trademarks of the Microsoft group of companies. Questions are original and never taken from real exams.",
-    "source": "getazcertified is open source. Report, fix or add a question <repo>on GitHub</repo>.",
-    "credit": "Built on <link>ghcertified</link> by Aleksander Fidelus, licensed under GPL-3.0.",
-    "privacy": "<link>Privacy</link>: what we store and how to delete it."
+    "tagline": "Free practice questions for <link>Microsoft Azure certifications</link>",
+    "star": "⭐ Star on GitHub",
+    "privacy": "Privacy",
+    "credit": "Built on <link>ghcertified</link> (GPL-3.0)",
+    "disclaimer": "Independent study site, not affiliated with Microsoft. Azure is a Microsoft trademark. Questions are original, never from real exams."
   },
   "Home": {
     "heroTitle": "Practice for your Azure exam.",
