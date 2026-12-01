@@ -102,3 +102,4 @@ Keep a few issues labelled **`good first issue`** + **`help wanted`** open: smal
 needs a question, with the skill area and the Learn page to start from). When someone comments "I'd like to take
 this", assign them and reply within a few days; if it goes quiet for a month, ask kindly before giving it to someone
 else.
+
