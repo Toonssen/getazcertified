@@ -17,7 +17,7 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
   (rules with inline annotations + job summary, Learn links, cspell `CSPELL_VERSION`) and uploads artifact
   `pr-feedback`; `pr-feedback.yml` (workflow_run, main's code only, `pull-requests: write`) runs
   `scripts/pr_feedback.py`: one sticky comment + labels (`content`, `new-question`, `reword`, `certification`,
-  `cert:<id>`, `site`, `deps`). Labels must exist in the repo (`cert:<id>` is only applied when it does).
+  `cert:<id>`, `site`, `deps`, `large-batch` for a first PR adding more than 5 questions) and asks fork PRs that change questions to tick the originality statement (job `questions` fails until they do; `CONTENT_POLICY.md`). Labels must exist in the repo (`cert:<id>` is only applied when it does).
 - **CI** (`.github/workflows/ci.yml`): `changes` (docs-only PRs skip `unit`, `build`, `e2e`), `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `database`, `build` (Next export with
   `NEXT_PUBLIC_SITE_MODE=preview` + `NEXT_PUBLIC_CHALLENGES=on` and the prod Supabase URL/publishable key from the
   workflow's top-level env, public by design), then `scripts/assemble.py`: landing page at `/`, `_headers` with a

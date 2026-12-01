@@ -5,7 +5,7 @@
 
 Runs from main in a workflow_run job (write token), never on pull-request code. Stage 1 (ci.yml, job `questions`) ran on
 the PR's code and left an artifact: pr.txt (PR number), report.json (scripts/check_questions.py --report) and
-spelling.txt (cspell). All of that is untrusted:
+spelling.txt (cspell) and originality.txt (scripts/originality.py). All of that is untrusted:
 - the PR number is only used after the API confirms that PR's head is the commit the ci run checked;
 - labels come from the PR's file list as the API returns it, from a fixed allowlist (cert:<id> only if that label exists);
 - report text is shown inside a code fence longer than any backtick run in it, capped in count and length, so it
@@ -31,6 +31,9 @@ FIRST_TIME = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}
 CERT_ID_RE = re.compile(r"[a-z]{2,4}-\d{3}")
 QUESTION_RE = re.compile(r"questions/en/([a-z]{2,4}-\d{3})/question-\d+\.md")
 CONTENT_PREFIXES = ("questions/", "docs/question-style/", "cspell.json", "CONTRIBUTING.md")
+# The originality statement in .github/pull_request_template.md; ci.yml (job `questions`) checks the same line.
+STATEMENT_RE = re.compile(r"^\s*[-*] \[[xX]\] The scenario is my own", re.MULTILINE)
+MAX_NEW_FIRST_TIME = 5  # more new questions than this in a first PR gets the `large-batch` label (dumps come in bulk)
 
 
 def labels_for(files: list[dict], existing: set[str]) -> list[str]:
@@ -53,6 +56,37 @@ def labels_for(files: list[dict], existing: set[str]) -> list[str]:
         if name in ("app/package.json", "app/package-lock.json"):
             labels.add("deps")
     return sorted(l for l in labels if not l.startswith("cert:") or l in existing)
+
+
+def statement_ticked(body: object) -> bool:
+    return isinstance(body, str) and bool(STATEMENT_RE.search(body))
+
+
+def new_questions(files: list[dict]) -> int:
+    return sum(1 for f in files if QUESTION_RE.fullmatch(f.get("filename", "")) and f.get("status") == "added")
+
+
+def asks_for(files: list[dict], pr: dict) -> list[str]:
+    """What a fork PR still has to do before review: the originality statement, and splitting a big first batch."""
+    head = (pr.get("head") or {}).get("repo") or {}
+    base = (pr.get("base") or {}).get("repo") or {}
+    if head.get("full_name") == base.get("full_name"):
+        return []  # a maintainer's branch
+    asks = []
+    if any(QUESTION_RE.fullmatch(f.get("filename", "")) for f in files) and not statement_ticked(pr.get("body")):
+        asks.append(
+            "Please tick **\"The scenario is my own, written from Microsoft Learn\"** in the pull request description "
+            "(edit the description, put an `x` in the box). We only publish original questions, never real exam "
+            "items, braindumps or another site's questions: see "
+            "[CONTENT_POLICY.md](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md). "
+            "The `questions` check turns green once it's ticked."
+        )
+    if pr.get("author_association") in FIRST_TIME and new_questions(files) > MAX_NEW_FIRST_TIME:
+        asks.append(
+            f"This first pull request adds {new_questions(files)} questions. Could you split it into pull requests of "
+            f"at most {MAX_NEW_FIRST_TIME}? Smaller batches get a careful review sooner."
+        )
+    return asks
 
 
 def touches_content(files: list[dict]) -> bool:
@@ -87,6 +121,7 @@ def render(
     run_url: str,
     certs: set[str] | None = None,
     other_failed: list[str] | None = None,
+    asks: list[str] | None = None,
 ) -> str:
     """The comment. certs: show next numbers only for these (the PR's); other_failed: failed jobs besides `questions`."""
     parts = [MARKER]
@@ -107,6 +142,8 @@ def render(
         warnings = [str(w) for w in report.get("warnings", [])[:20]]
         nexts = report.get("next_numbers", {}) if isinstance(report.get("next_numbers"), dict) else {}
 
+    if asks:
+        parts.append("### ✋ Before review\n\n" + "\n".join(f"- {a}" for a in asks))
     if report is None and not other_failed:
         parts.append(f"### ⚠️ The question checks didn't finish\nSee [the checks]({run_url}) for what went wrong.")
     elif problems or spelling:
@@ -127,7 +164,7 @@ def render(
         )
         parts.append(f"Also failed: {', '.join(f'`{j}`' for j in other_failed)} (see [the checks]({run_url})).{hint}")
     elif report is not None and not (problems or spelling):
-        if conclusion != "success":
+        if conclusion != "success" and not asks:
             parts.append(f"### ⚠️ The question rules pass, but another check failed\nSee [the checks]({run_url}).")
         else:
             parts.append("### ✅ All checks passed\nA maintainer will review the content (correct, original, clear, fair).")
@@ -198,6 +235,8 @@ def run(gh, event: dict, artifact: Path, log=print) -> str:
     files = gh.pages(f"/pulls/{number}/files", limit=3)
     existing = {l["name"] for l in gh.pages("/labels", limit=3)}
     labels = labels_for(files, existing)
+    if pr.get("author_association") in FIRST_TIME and new_questions(files) > MAX_NEW_FIRST_TIME and "large-batch" in existing:
+        labels.append("large-batch")
     if labels:
         gh.call("POST", f"/issues/{number}/labels", {"labels": labels})
 
@@ -219,6 +258,11 @@ def run(gh, event: dict, artifact: Path, log=print) -> str:
         except ValueError:
             report = None
     spelling = [l for l in (read_small(artifact / "spelling.txt") or "").splitlines() if l.strip()]
+    near = [l.strip() for l in (read_small(artifact / "originality.txt") or "").splitlines() if l.startswith("  ")]
+    if near and report is not None:
+        report.setdefault("other_problems", [])
+        if isinstance(report["other_problems"], list):
+            report["other_problems"] += [f"very close to an existing question ({l}); write a new scenario" for l in near]
     certs = {m.group(1) for f in files if (m := re.match(r"questions/(?:en|certs)/([a-z]{2,4}-\d{3})", f.get("filename", "")))}
     other_failed: list[str] = []
     run_id = wr.get("id")
@@ -236,6 +280,7 @@ def run(gh, event: dict, artifact: Path, log=print) -> str:
         str(wr.get("html_url", "")),
         certs,
         other_failed,
+        asks_for(files, pr),
     )
     if mine:
         gh.call("PATCH", f"/issues/comments/{mine['id']}", {"body": body})

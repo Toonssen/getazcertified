@@ -1,10 +1,10 @@
 ---
 question: |-
-  Your company owns the domain tailspin.example, registered with a third-party registrar.
+  Your company owns the domain kestrelfreight.example, registered with a third-party registrar.
 
-  You create a public DNS zone named tailspin.example in Azure DNS and add the records you need.
+  You create a public DNS zone named kestrelfreight.example in Azure DNS and add the records you need.
 
-  You need the internet to resolve tailspin.example by using Azure DNS.
+  You need the internet to resolve kestrelfreight.example by using Azure DNS.
 
   What should you do next?
 documentation:
@@ -20,7 +20,7 @@ archetype: "best-choice"
 - [x] At the registrar, set the domain's name servers to the four Azure DNS name servers listed in the zone's NS record.
   > Delegation happens at the parent: the registrar has to point the domain to the Azure DNS name servers assigned
   > to your zone.
-- [ ] Add a CNAME record for tailspin.example in the Azure DNS zone.
+- [ ] Add a CNAME record for kestrelfreight.example in the Azure DNS zone.
   > A CNAME isn't allowed at the zone apex, and records in the zone don't delegate it.
 - [ ] Link the zone to a virtual network.
   > Virtual network links are for private DNS zones, not public ones.

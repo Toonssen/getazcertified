@@ -40,7 +40,11 @@ The checks already cover the format, links, spelling and numbering. The review i
 
 - [ ] **Correct**: the marked answer is right *today*, according to the cited Learn page(s).
 - [ ] **Backed**: every explanation follows from a cited page (open them; don't trust memory).
-- [ ] **Original**: an own scenario, not a copied or rebuilt exam item, course or other site's question.
+- [ ] **Original**: an own scenario, not a copied or rebuilt exam item, course or other site's question. Red flags:
+  exam item-type wording the checker missed, oddly specific numbers or trivia that the cited Learn page doesn't
+  contain, a `large-batch` first PR, a brand-new account, a PR that also loosens `check_exam_fingerprints`. Before
+  merging a new question, search the web for one distinctive sentence of it in quotes; a hit on a dump or practice
+  site means "Looks copied" below.
 - [ ] **Clear**: one reading only; the stem says how many answers to pick; names and numbers are consistent.
 - [ ] **Fair distractors**: wrong answers are plausible, and each explanation says why it's wrong.
 - [ ] **Fits the set**: right `skill_area`; not a near-duplicate of an existing question.
@@ -95,6 +99,19 @@ Be kind and specific. Thank people, say what happens next, and explain every "no
 **Looks copied from an exam or another site**
 > Thanks for contributing. This looks very close to <source or "a real exam item">, and we only take original scenarios
 > (CONTRIBUTING › The rules). Could you write a new scenario that tests the same skill? Happy to help.
+
+## Takedown (suspected exam content)
+
+Reports come by email to hello@getazcertified.com (CONTENT_POLICY.md promises: offline within 48 hours).
+
+1. Reply that it's received. Don't quote the content anywhere public.
+2. Maintainer PR from a branch of this repo deleting the question file(s); title `Remove <id> (content report)`,
+   no details in the PR. Merge, approve the deploy; check the question is gone from getazcertified.com.
+3. Sync dev (`infra/sync-from-prod.sh`) so a release doesn't bring it back.
+4. Reply with what was done. Copied → it stays removed and the author's other questions get a second look.
+   Not copied → it may come back, after a reword if that helps.
+5. Git history still holds the text. For a formal rights-holder request, rewriting history means switching off the
+   "Protect main" ruleset for the force push: robertt's call, and only on such a request.
 
 ## Starter issues
 

@@ -51,6 +51,29 @@ class CheckTests(unittest.TestCase):
     def test_good_question_passes(self):
         self.assertEqual(self.errors(GOOD), [])
 
+    def test_exam_company_names_are_rejected(self):
+        for name in ("Contoso", "Fabrikam, Inc.", "A. Datum Corporation", "adatum.com", "Tailspin Toys"):
+            errs = self.errors(GOOD.replace("a storage account named stfab01", f"a storage account owned by {name}"))
+            self.assertTrue(any("company name from Microsoft" in e for e in errs), f"{name}: {errs}")
+
+    def test_exam_names_in_explanations_count_but_not_in_urls(self):
+        self.assertTrue(self.errors(GOOD.replace("Why third is wrong.", "Contoso uses this.")))
+        self.assertEqual(self.errors(GOOD.replace("storage-account-overview\"", "storage-account-overview#contoso\"")), [])
+
+    def test_exam_boilerplate_is_rejected(self):
+        for phrase in ("To answer, select the options in the answer area.", "NOTE: Each correct selection is worth one point.",
+                       "This is a case study.", "Drag the appropriate services to the correct locations."):
+            errs = self.errors(GOOD.replace("Which two actions", f"{phrase}\n\n  Which two actions"))
+            self.assertTrue(any("wording from real exam items" in e for e in errs), f"{phrase}: {errs}")
+
+    def test_dump_sites_are_rejected(self):
+        errs = self.errors(GOOD.replace("Why first is right.", "Seen on ExamTopics."))
+        self.assertTrue(any("dump sites" in e for e in errs), errs)
+
+    def test_own_names_that_contain_exam_words_pass(self):
+        # word boundaries: an invented name that merely contains a listed word is fine
+        self.assertEqual(self.errors(GOOD.replace("stfab01", "stcontosofake01")), [])
+
     def test_block_question_keeps_paragraphs(self):
         q = cq.load(write(self.tmp, GOOD))
         self.assertIn("stfab01.\n\nWhich two", q.meta["question"])
