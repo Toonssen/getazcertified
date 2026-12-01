@@ -30,7 +30,9 @@ export function getSupabase(): SupabaseClient {
       );
     }
 
-    _client = createClient(url, key);
+    // PKCE: GitHub sends back a one-time code that only this browser (holding the verifier) can exchange, instead
+    // of the session token in the URL. A wrong redirect (e.g. the Site URL fallback) can't leak a session.
+    _client = createClient(url, key, { auth: { flowType: "pkce" } });
   }
 
   return _client;

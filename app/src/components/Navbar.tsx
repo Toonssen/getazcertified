@@ -14,8 +14,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
-import { IS_PREVIEW } from "@/lib/site";
-import { CheckCircle, Menu, X, LogOut } from "lucide-react";
+import { CHALLENGES_ENABLED } from "@/lib/site";
+import { CheckCircle, Menu, X, LogOut, Shield, Trash2 } from "lucide-react";
+import { GitHubAvatar } from "@/components/GitHubAvatar";
 import { GitHubMark } from "@/components/GitHubMark";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useAuth } from "@/components/AuthProvider";
@@ -36,13 +37,20 @@ function isLinkActive(href: string, pathname: string, locale: string): boolean {
 
 /** User avatar dropdown — shown when authenticated. */
 function UserMenu() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   const t = useTranslations("Nav");
+  const locale = useLocale();
 
   if (!user) return null;
 
   const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
   const username = (user.user_metadata?.user_name ?? user.email ?? "") as string;
+
+  const onDelete = async () => {
+    if (!window.confirm(t("deleteAccountConfirm"))) return;
+    const { error } = await deleteAccount();
+    window.alert(error ? t("deleteAccountFailed", { error }) : t("deleteAccountDone"));
+  };
 
   return (
     <DropdownMenu>
@@ -55,20 +63,23 @@ function UserMenu() {
           />
         }
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={avatarUrl ?? `https://github.com/${username}.png?size=64`}
-          alt={username}
-          className="size-8 rounded-full border border-border"
-        />
+        <GitHubAvatar url={avatarUrl} username={username} alt={username} className="size-8 border border-border" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[160px]">
+      <DropdownMenuContent align="end" className="min-w-[180px]">
         <div className="px-2 py-1.5 text-sm font-medium text-foreground truncate">
           {username}
         </div>
+        <DropdownMenuItem render={<Link href={`/${locale}/privacy`} />} className="cursor-pointer">
+          <Shield className="size-4 mr-2" />
+          {t("privacy")}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={signOut} className="cursor-pointer">
           <LogOut className="size-4 mr-2" />
           {t("signOut")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void onDelete()} className="cursor-pointer text-destructive">
+          <Trash2 className="size-4 mr-2" />
+          {t("deleteAccount")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -105,7 +116,7 @@ export function Navbar() {
 
   const navLinks = [
     { href: `/${locale}/practice-tests`, label: t("practiceTests") },
-    ...(IS_PREVIEW ? [] : [{ href: `/${locale}/challenges`, label: t("challenges") }]),
+    ...(CHALLENGES_ENABLED ? [{ href: `/${locale}/challenges`, label: t("challenges") }] : []),
   ];
 
   return (

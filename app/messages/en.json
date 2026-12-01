@@ -6,13 +6,19 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "userMenu": "User menu",
-    "challenges": "Challenges"
+    "challenges": "Challenges",
+    "privacy": "Privacy",
+    "deleteAccount": "Delete account",
+    "deleteAccountConfirm": "Delete your getazcertified account? Your saved results disappear from the leaderboards. This can't be undone.",
+    "deleteAccountDone": "Your account and your results are deleted.",
+    "deleteAccountFailed": "Deleting your account failed: {error}"
   },
   "Footer": {
     "tagline": "Free practice questions for <link>Microsoft Azure certifications</link>, written from the Microsoft Learn documentation.",
     "disclaimer": "getazcertified is an independent study site. It is not affiliated with, endorsed by or sponsored by Microsoft. Microsoft and Azure are trademarks of the Microsoft group of companies. Questions are original and never taken from real exams.",
     "source": "getazcertified is open source. Report, fix or add a question <repo>on GitHub</repo>.",
-    "credit": "Built on <link>ghcertified</link> by Aleksander Fidelus, licensed under GPL-3.0."
+    "credit": "Built on <link>ghcertified</link> by Aleksander Fidelus, licensed under GPL-3.0.",
+    "privacy": "<link>Privacy</link>: what we store and how to delete it."
   },
   "Home": {
     "heroTitle": "Practice for your Azure exam.",
@@ -38,7 +44,7 @@
     "contributorTooltip": "{login}: {count, plural, one {# contribution} other {# contributions}}",
     "tryChallenges": "Try Challenge Modes",
     "ctaPracticeTest": "Take a Practice Test",
-    "heroDescriptionPreview": "Free practice questions for Microsoft Azure certifications, each one linked to the Microsoft Learn page that explains it. Take a timed practice test or browse every question with its explanation."
+    "heroDescriptionNoChallenges": "Free practice questions for Microsoft Azure certifications, each one linked to the Microsoft Learn page that explains it. Take a timed practice test or browse every question with its explanation."
   },
   "PracticeTests": {
     "label": "Practice Tests",
@@ -231,5 +237,24 @@
   "SneakPeek": {
     "label": "Sneak peek",
     "text": "AZ-104 is here. More certifications and features are on the way."
+  },
+  "Privacy": {
+    "title": "Privacy",
+    "description": "What getazcertified stores about you, why, for how long, and how to delete it.",
+    "intro": "getazcertified is a free study site, run by one volunteer maintainer (<github>Toonssen on GitHub</github>). This page explains what the site stores about you and how to remove it.",
+    "visitHeading": "Visiting the site",
+    "visitBody": "You can take practice tests and browse questions without an account. The site sets no cookies and uses no analytics or trackers. It is hosted on Cloudflare Pages: Cloudflare handles each request, including your IP address, to deliver the page and to protect the site against abuse (<cloudflare>Cloudflare's privacy policy</cloudflare>).",
+    "signInHeading": "Signing in with GitHub",
+    "signInBody": "You only need to sign in to save Gauntlet and Time Trial results to the leaderboards. When you sign in, GitHub shares your user ID, username, avatar, display name and email address with us. We keep only your user ID, username and avatar: your email address and name are dropped the moment they arrive and are never stored. What we keep is stored, with your saved results, by our database provider Supabase in the EU (Ireland). Supabase's own service logs, kept for a short time, record sign-ins (including your IP address) for security. Your browser keeps your sign-in session in its local storage; a result you save before signing in waits in its session storage until you come back from GitHub.",
+    "publicHeading": "What others can see",
+    "publicBody": "The leaderboards show your GitHub username, your avatar and your best score per challenge with its date.",
+    "whyHeading": "Why",
+    "whyBody": "We use this data only to run the leaderboards you chose to join (GDPR article 6(1)(b)) and to keep sign-in secure (article 6(1)(f)). We don't sell it, share it for advertising, or use it for anything else.",
+    "keepHeading": "How long",
+    "keepBody": "Your account and results stay until you delete your account. Supabase keeps its sign-in logs for a limited period of its own.",
+    "deleteHeading": "Deleting your data",
+    "deleteBody": "Signed in, open the menu under your avatar and choose <b>Delete account</b>: your account and all your saved results are removed at once. You can also revoke the app's access on GitHub under <github>Settings → Applications → Authorized OAuth Apps</github>.",
+    "contactHeading": "Your rights and contact",
+    "contactBody": "You can ask which data we hold about you, have it corrected or deleted, or object to its use. Mail <mail>{email}</mail>. You can also complain to the data protection authority in your country."
   }
 }
