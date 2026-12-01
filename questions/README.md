@@ -145,6 +145,6 @@ a question, don't write it down: write a new scenario that tests the skill.
 
 The checker enforces part of this (`check_exam_fingerprints`): it rejects the fictional companies of Microsoft's exams
 and samples (Contoso, Fabrikam, Adatum, Tailspin and others), item-type boilerplate such as "Answer Area" or "Each
-correct selection is worth one point", and the names of dump sites. Invent your own names (`kestrelfreight.example`).
+correct selection is worth one point", and the names of dump sites. Invent your own names (`kestrel-freight.example`).
 CI also runs `scripts/originality.py` on changed questions to flag one that is very close to an existing question.
 See [CONTENT_POLICY.md](../CONTENT_POLICY.md).

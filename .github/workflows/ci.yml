@@ -198,10 +198,10 @@ jobs:
           set -euo pipefail
           status=0
           # cert matches [a-z]{2,4}-[0-9]{3} only, so a fork's folder name can't reach the sed script below.
-          for cert in $(sed -nE 's#^questions/en/([a-z]{2,4}-[0-9]{3})/question-[0-9]+\.md$#\1#p' "$RUNNER_TEMP/questions.txt" | sort -u); do
+          while read -r cert; do
             mapfile -t names < <(sed -nE "s#^questions/en/${cert}/(question-[0-9]+\.md)\$#\1#p" "$RUNNER_TEMP/questions.txt")
             python3 scripts/originality.py "$cert" --only "${names[@]}" | tee -a "$RUNNER_TEMP/feedback/originality.txt" || status=1
-          done
+          done < <(sed -nE 's#^questions/en/([a-z]{2,4}-[0-9]{3})/question-[0-9]+\.md$#\1#p' "$RUNNER_TEMP/questions.txt" | sort -u)
           (( status == 0 )) || echo "::error title=Originality::A changed question is very close to an existing one; write a new scenario or improve the existing question instead."
           exit "$status"
       - name: Spelling (cspell, pinned; real Azure terms go in cspell.json)

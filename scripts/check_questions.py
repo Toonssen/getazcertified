@@ -423,7 +423,7 @@ def check_exam_fingerprints(q: Question) -> list[str]:
     errs = []
     if hit := EXAM_COMPANIES_RE.search(text):
         errs.append(f"uses {hit.group(0)!r}, a company name from Microsoft's own exams and samples; invent your own "
-                    "name (e.g. northpeak.example, Kestrel Freight) so the scenario is clearly yours (CONTENT_POLICY.md)")
+                    "name (e.g. kestrel-freight.example, Kestrel Freight) so the scenario is clearly yours (CONTENT_POLICY.md)")
     if hit := EXAM_BOILERPLATE_RE.search(text):
         errs.append(f"contains {hit.group(0)!r}, wording from real exam items; write the question in your own words "
                     "(CONTENT_POLICY.md)")
