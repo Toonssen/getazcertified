@@ -60,6 +60,10 @@ question's id).
   bottom first; it doesn't take `-R`). Linking also runs the checks on every PR in the stack, not just the bottom one.
   Merging the top PR lands the whole stack on main, bottom up; over the API that's
   `PUT /repos/Toonssen/getazcertified/pulls/<top>/merge-async` with `merge_method=squash` and the head `sha`.
+- A release PR can't share a stack with other PRs: the stack runs each PR's checks against main, so `check` sees the
+  release's app/ files in the PR above it and fails it. Merge a release on its own.
+- Docs-only PRs (CLAUDE.md, MAINTAINING.md, CONTRIBUTING.md, README.md, .claude/, docs/ except docs/question-style/)
+  skip `unit`, `build` and `e2e` (job `changes`); they show as skipped and count as passed.
 - A release PR that changes `supabase/migrations/` changes the live database the moment it merges: the Supabase GitHub
   integration applies new migrations to the prod project on push to main, while the site deploy still waits for
   approval. So a migration must work with the site that is live (add columns and tables first, remove old ones in a
