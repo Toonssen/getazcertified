@@ -6,7 +6,8 @@
  * where setRequestLocale hasn't been called yet.
  */
 
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Separator } from "@/components/ui/separator";
 import { CONTRIBUTE_REPO_URL, MS_LEARN_CERTS_URL, UPSTREAM_REPO_URL } from "@/lib/site";
 
@@ -14,6 +15,7 @@ const linkClass = "text-primary no-underline hover:underline";
 
 export function Footer() {
   const t = useTranslations("Footer");
+  const locale = useLocale();
   return (
     <footer className="mt-12">
       <Separator />
@@ -34,6 +36,15 @@ export function Footer() {
               <a href={CONTRIBUTE_REPO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 {chunks}
               </a>
+            ),
+          })}
+        </p>
+        <p>
+          {t.rich("privacy", {
+            link: (chunks) => (
+              <Link href={`/${locale}/privacy`} className={linkClass}>
+                {chunks}
+              </Link>
             ),
           })}
         </p>

@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 /**
  * Default: `npm run dev` on :3000 (dev repo CI). With E2E_BASE_URL set (prod repo CI), the tests run against an already
- * served static build instead; E2E_PREVIEW=1 marks the sneak-peek build, where the challenge specs don't apply.
+ * served static build instead; E2E_PREVIEW=1 marks the sneak-peek build, where the challenge specs don't apply (they
+ * would call the real Supabase). With the challenges on there, preview.spec.ts covers them with Supabase mocked.
  */
 const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const PREVIEW = !!process.env.E2E_PREVIEW;
