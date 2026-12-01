@@ -18,7 +18,7 @@ Public repo behind **getazcertified.com**: the landing page (`site/`) plus the *
   `pr-feedback`; `pr-feedback.yml` (workflow_run, main's code only, `pull-requests: write`) runs
   `scripts/pr_feedback.py`: one sticky comment + labels (`content`, `new-question`, `reword`, `certification`,
   `cert:<id>`, `site`, `deps`). Labels must exist in the repo (`cert:<id>` is only applied when it does).
-- **CI** (`.github/workflows/ci.yml`): `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `database`, `build` (Next export with
+- **CI** (`.github/workflows/ci.yml`): `changes` (docs-only PRs skip `unit`, `build`, `e2e`), `check` (paths, landing page, no event expressions, actionlint), `questions`, `unit`, `database`, `build` (Next export with
   `NEXT_PUBLIC_SITE_MODE=preview` + `NEXT_PUBLIC_CHALLENGES=on` and the prod Supabase URL/publishable key from the
   workflow's top-level env, public by design), then `scripts/assemble.py`: landing page at `/`, `_headers` with a
   CSP whose `script-src` holds the sha256 of every inline script, no `unsafe-inline`; with the challenges on it allows
