@@ -17,6 +17,7 @@
     "tagline": "Free practice questions for <link>Microsoft Azure certifications</link>",
     "star": "⭐ Star on GitHub",
     "privacy": "Privacy",
+    "contentPolicy": "Content policy",
     "credit": "Built on <link>ghcertified</link> (GPL-3.0)",
     "disclaimer": "Independent study site, not affiliated with Microsoft. Azure is a Microsoft trademark. Questions are original, never from real exams."
   },
@@ -256,5 +257,16 @@
     "deleteBody": "Signed in, open the menu under your avatar and choose <b>Delete account</b>: your account and all your saved results are removed at once. You can also revoke the app's access on GitHub under <github>Settings → Applications → Authorized OAuth Apps</github>.",
     "contactHeading": "Your rights and contact",
     "contactBody": "You can ask which data we hold about you, have it corrected or deleted, or object to its use. Mail <mail>{email}</mail>. You can also complain to the data protection authority in your country."
+  },
+  "ContentPolicy": {
+    "title": "Content policy",
+    "description": "getazcertified publishes only original practice questions, never real exam content. How we keep it out and how to report a question.",
+    "intro": "Every question on getazcertified is an <b>original</b> scenario, written from the public Microsoft Learn documentation and the official study guide, and every explanation links to the Learn page that backs it. getazcertified is not affiliated with or endorsed by Microsoft.",
+    "neverHeading": "What we never publish",
+    "neverBody": "Questions from real certification exams, whether written down from memory or rebuilt with small changes: exam content is confidential and belongs to Microsoft. Braindumps or anything from dump sites. Questions copied or rebuilt from other practice sites, books or courses.",
+    "howHeading": "How we keep it out",
+    "howBody": "Every contributor confirms that their scenario is their own. Automatic checks reject wording and company names that real exam items use and flag questions that are very close to one we already have. A maintainer reviews every question for correctness and originality before it is published. The full rules are in our <policy>content policy on GitHub</policy>.",
+    "reportHeading": "Report a question",
+    "reportBody": "Think a question comes from a real exam or another source? Mail <mail>{email}</mail> with the question's id (shown in its Report link). Please don't post the content anywhere public. We take the question offline within <b>48 hours</b> of a credible report while we look into it. Rights holders can use the same address for takedown requests."
   }
 }

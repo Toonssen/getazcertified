@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Footer — one line of links (what the site is, star the public repo, privacy, the ghcertified GPL-3.0 credit) and a
+ * Footer — one line of links (what the site is, star the public repo, privacy, content policy, the ghcertified GPL-3.0 credit) and a
  * one-line Microsoft disclaimer, kept small like ghcertified's. The links never break inside; the tagline may wrap
  * (it is wider than a phone).
  * Client component because it renders in the root layout (outside [locale]),
@@ -34,6 +34,9 @@ export function Footer() {
     external(CONTRIBUTE_REPO_URL)(t("star")),
     <Link key="privacy" href={`/${locale}/privacy`} className={linkClass}>
       {t("privacy")}
+    </Link>,
+    <Link key="content-policy" href={`/${locale}/content-policy`} className={linkClass}>
+      {t("contentPolicy")}
     </Link>,
     t.rich("credit", { link: external(UPSTREAM_REPO_URL) }),
   ];
