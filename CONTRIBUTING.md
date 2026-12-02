@@ -19,7 +19,8 @@ this" so nobody else starts on it at the same time.
 ## The rules (short)
 
 1. **Original only.** Write your own scenario from the Microsoft Learn docs and the official study guide. Never copy or
-   rebuild real exam questions, braindumps, or questions from other sites or courses.
+   rebuild real exam questions, braindumps, or questions from other sites or courses. Use your own invented names: the
+   checks reject the company names and wording that real exam items use. Details: [CONTENT_POLICY.md](CONTENT_POLICY.md).
 2. **Backed by Learn.** Every explanation must follow from the one to three Learn pages you cite.
 3. **Explain every answer**, the wrong ones too: why it's wrong is where people learn.
 

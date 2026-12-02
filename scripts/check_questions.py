@@ -143,6 +143,21 @@ POSITIONAL_RE = re.compile(
 LEAD_IN_ARCHETYPES = ("best-choice", "exhibit-select", "calculate", "fact-recall", "choose-n", "complete-code")
 MIN_OPTIONS, MAX_OPTIONS = 3, 6
 LINK_RE = re.compile(r"https://learn\.microsoft\.com/[^\s)\]>\"']+")
+# Fingerprints of real exam items and braindumps (CONTENT_POLICY.md). Our own Yes/No and series formats are fine;
+# these are the exams' fictional companies, their item-type boilerplate, and dump sites.
+EXAM_COMPANIES_RE = re.compile(
+    r"\b(?:contoso|fabrikam|litware|a\.?\s?datum|woodgrove|tailspin|northwind|proseware|wingtip|fourth coffee"
+    r"|trey research|wide world importers|lamna|relecloud|fineartschool|humongous insurance|alpine ski house"
+    r"|blue yonder airlines|coho winery|graphic design institute|margie'?s travel|adventure works|munson'?s pickles)\b",
+    re.IGNORECASE)
+EXAM_BOILERPLATE_RE = re.compile(
+    r"answer area|\bhot ?spot\b|\bdrag (?:and drop|the appropriate)|each correct (?:selection|answer) is worth"
+    r"|part of a series of questions that present|\bcase study\b|\bexam (?:item|dump)s?\b|\bbrain ?dumps?\b",
+    re.IGNORECASE)
+DUMP_SITES_RE = re.compile(
+    r"exam ?topics|pass4sure|certleader|itexams|dumps ?base|examcollection|actual ?tests|prep ?away|vceplus"
+    r"|marks4sure|lead4pass|braindump2go|test ?king|certkiller|killtest|exam-labs",
+    re.IGNORECASE)
 
 
 @dataclass
@@ -397,6 +412,23 @@ def check(q: Question) -> list[str]:
         errs.append("goal-solution question needs a \"Solution: ...\" paragraph and ends with \"Does this meet the goal?\"")
     if m.get("archetype", "").startswith("exhibit") and "```" not in q.body:
         errs.append("exhibit question has no exhibit block")
+    errs += check_exam_fingerprints(q)
+    return errs
+
+
+def check_exam_fingerprints(q: Question) -> list[str]:
+    """Words that real exam items and dumps carry but an own scenario has no reason to use."""
+    text = " ".join([str(q.meta.get("question", "")), q.body])
+    text = re.sub(r"https?://\S+", " ", text)  # a docs URL may name a sample company; only our words count
+    errs = []
+    if hit := EXAM_COMPANIES_RE.search(text):
+        errs.append(f"uses {hit.group(0)!r}, a company name from Microsoft's own exams and samples; invent your own "
+                    "name (e.g. kestrel-freight.example, Kestrel Freight) so the scenario is clearly yours (CONTENT_POLICY.md)")
+    if hit := EXAM_BOILERPLATE_RE.search(text):
+        errs.append(f"contains {hit.group(0)!r}, wording from real exam items; write the question in your own words "
+                    "(CONTENT_POLICY.md)")
+    if hit := DUMP_SITES_RE.search(text):
+        errs.append(f"mentions {hit.group(0)!r}; questions from exam dump sites are never accepted (CONTENT_POLICY.md)")
     return errs
 
 

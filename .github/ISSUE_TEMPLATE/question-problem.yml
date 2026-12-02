@@ -8,6 +8,7 @@ body:
       value: |
         Thanks for reporting! The **Report** link on getazcertified.com fills in the first two fields for you.
         Want to fix it yourself? Edit the question file and propose the change: see [CONTRIBUTING.md](https://github.com/Toonssen/getazcertified/blob/main/CONTRIBUTING.md#improve-or-reword-a-question).
+        Think the question comes from a **real exam** or another site? Please don't report that here: email us privately, see the [content policy](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md#report-suspected-exam-content).
   - type: input
     id: question-id
     attributes:

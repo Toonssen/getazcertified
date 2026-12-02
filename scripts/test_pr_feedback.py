@@ -11,9 +11,16 @@ SHA = "a" * 40
 EVENT = {"workflow_run": {"id": 99, "event": "pull_request", "head_sha": SHA, "conclusion": "failure", "html_url": "https://x/run/1"}}
 
 
+TEMPLATE = Path(__file__).resolve().parent.parent / ".github" / "pull_request_template.md"
+UNTICKED = TEMPLATE.read_text(encoding="utf-8")
+TICKED = UNTICKED.replace("- [ ] The scenario is my own", "- [x] The scenario is my own")
+
+
 class FakeGitHub:
-    def __init__(self, files, comments=(), sha=SHA, association="FIRST_TIME_CONTRIBUTOR", labels=("cert:az-104",)):
+    def __init__(self, files, comments=(), sha=SHA, association="FIRST_TIME_CONTRIBUTOR", labels=("cert:az-104",),
+                 body=TICKED, fork=True):
         self.files, self.comments, self.sha, self.association = list(files), list(comments), sha, association
+        self.body, self.fork = body, fork
         self.labels = [{"name": l} for l in labels]
         self.calls = []
 
@@ -24,7 +31,10 @@ class FakeGitHub:
         if method == "GET" and path.startswith("/actions/runs/"):
             return {"jobs": [{"name": n, "conclusion": c} for n, c in self.jobs]}
         if method == "GET" and path.startswith("/pulls/"):
-            return {"state": "open", "head": {"sha": self.sha}, "author_association": self.association}
+            head_repo = "someone/getazcertified" if self.fork else "Toonssen/getazcertified"
+            return {"state": "open", "head": {"sha": self.sha, "repo": {"full_name": head_repo}},
+                    "base": {"repo": {"full_name": "Toonssen/getazcertified"}},
+                    "author_association": self.association, "body": self.body}
         return {}
 
     def pages(self, path, limit=5):
@@ -164,6 +174,69 @@ class RunTests(unittest.TestCase):
             pf.run(gh, EVENT, artifact(tmp))
         body = next(b for m, p, b in gh.calls if m == "POST" and p.endswith("/comments"))["body"]
         self.assertIn("didn't finish", body)
+
+
+
+def added(n, start=110):
+    return [{"filename": f"questions/en/az-104/question-{i:03d}.md", "status": "added"} for i in range(start, start + n)]
+
+
+def comment_of(gh):
+    return next(b for m, p, b in gh.calls if m in ("POST", "PATCH") and "comments" in p)["body"]
+
+
+class OriginalityTests(unittest.TestCase):
+    def test_template_holds_the_statement_the_checks_look_for(self):
+        self.assertIn("- [ ] The scenario is my own", UNTICKED)
+        self.assertFalse(pf.statement_ticked(UNTICKED))
+        self.assertTrue(pf.statement_ticked(TICKED))
+        self.assertTrue(pf.statement_ticked(TICKED.replace("[x]", "[X]")))
+        self.assertFalse(pf.statement_ticked(None))
+
+    def test_ci_uses_the_same_statement(self):
+        ci = (TEMPLATE.parent / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("The scenario is my own", ci)
+
+    def test_unticked_fork_pr_is_asked_to_tick(self):
+        gh = FakeGitHub(added(1), body=UNTICKED)
+        with tempfile.TemporaryDirectory() as tmp:
+            pf.run(gh, EVENT, artifact(tmp, report=dict(REPORT, files=[])))
+        body = comment_of(gh)
+        self.assertIn("Before review", body)
+        self.assertIn("CONTENT_POLICY.md", body)
+        self.assertNotIn("another check failed", body)
+
+    def test_ticked_or_maintainer_pr_is_not_asked(self):
+        for gh in (FakeGitHub(added(1)), FakeGitHub(added(1), body=None, fork=False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                pf.run(gh, EVENT, artifact(tmp, report=REPORT))
+            self.assertNotIn("Before review", comment_of(gh))
+
+    def test_near_duplicates_from_the_artifact_are_listed(self):
+        gh = FakeGitHub(added(1))
+        with tempfile.TemporaryDirectory() as tmp:
+            d = artifact(tmp, report=dict(REPORT, files=[]))
+            (d / "originality.txt").write_text("114 az-104 questions; 1 near-duplicate pair(s)\n  question-110.md ~ question-012.md: stem 0.91\n")
+            pf.run(gh, EVENT, d)
+        body = comment_of(gh)
+        self.assertIn("question-110.md ~ question-012.md", body)
+        self.assertIn("Some things to fix", body)
+
+    def test_big_first_batch_gets_label_and_ask(self):
+        gh = FakeGitHub(added(6), labels=("cert:az-104", "large-batch"))
+        with tempfile.TemporaryDirectory() as tmp:
+            pf.run(gh, EVENT, artifact(tmp, report=REPORT))
+        labels = next(b for m, p, b in gh.calls if m == "POST" and p.endswith("/labels"))["labels"]
+        self.assertIn("large-batch", labels)
+        self.assertIn("adds 6 questions", comment_of(gh))
+
+    def test_five_or_a_returning_contributor_is_fine(self):
+        for gh in (FakeGitHub(added(5), labels=("large-batch",)), FakeGitHub(added(6), association="CONTRIBUTOR", labels=("large-batch",))):
+            with tempfile.TemporaryDirectory() as tmp:
+                pf.run(gh, EVENT, artifact(tmp, report=REPORT))
+            labels = next(b for m, p, b in gh.calls if m == "POST" and p.endswith("/labels"))["labels"]
+            self.assertNotIn("large-batch", labels)
+            self.assertNotIn("Before review", comment_of(gh))
 
 
 if __name__ == "__main__":

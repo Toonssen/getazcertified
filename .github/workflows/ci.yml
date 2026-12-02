@@ -19,6 +19,8 @@ name: ci
 on:
   pull_request:
     branches: [ main ]
+    # edited: ticking the originality statement in the description re-runs the checks (job `questions`).
+    types: [ opened, synchronize, reopened, edited ]
   push:
     branches: [ main ]
   workflow_dispatch:
@@ -65,7 +67,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          docs='^(CLAUDE\.md|MAINTAINING\.md|CONTRIBUTING\.md|README\.md|\.claude/|docs/)'
+          docs='^(CLAUDE\.md|MAINTAINING\.md|CONTRIBUTING\.md|CONTENT_POLICY\.md|README\.md|\.claude/|docs/)'
           site=true
           if [[ "$EVENT" == pull_request ]]; then
             changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
@@ -176,6 +178,32 @@ jobs:
           else
             python scripts/check_questions.py --report "$RUNNER_TEMP/feedback/report.json"
           fi
+      - name: Originality statement (fork PRs that change questions; CONTENT_POLICY.md)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          [[ -s "$RUNNER_TEMP/questions.txt" ]] || { echo "no question files changed"; exit 0; }
+          head_repo=$(jq -r '.pull_request.head.repo.full_name' "$GITHUB_EVENT_PATH")
+          [[ "$head_repo" != "$GITHUB_REPOSITORY" ]] || { echo "maintainer branch"; exit 0; }
+          # Same line as .github/pull_request_template.md and STATEMENT_RE in scripts/pr_feedback.py.
+          if jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qE '^\s*[-*] \[[xX]\] The scenario is my own'; then
+            echo "statement ticked"
+          else
+            echo "::error title=Originality statement::Please tick \"The scenario is my own, written from Microsoft Learn\" in the pull request description. We only publish original questions (CONTENT_POLICY.md)."
+            exit 1
+          fi
+      - name: Originality (changed questions vs the rest of their set; scripts/originality.py)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          status=0
+          # cert matches [a-z]{2,4}-[0-9]{3} only, so a fork's folder name can't reach the sed script below.
+          while read -r cert; do
+            mapfile -t names < <(sed -nE "s#^questions/en/${cert}/(question-[0-9]+\.md)\$#\1#p" "$RUNNER_TEMP/questions.txt")
+            python3 scripts/originality.py "$cert" --only "${names[@]}" | tee -a "$RUNNER_TEMP/feedback/originality.txt" || status=1
+          done < <(sed -nE 's#^questions/en/([a-z]{2,4}-[0-9]{3})/question-[0-9]+\.md$#\1#p' "$RUNNER_TEMP/questions.txt" | sort -u)
+          (( status == 0 )) || echo "::error title=Originality::A changed question is very close to an existing one; write a new scenario or improve the existing question instead."
+          exit "$status"
       - name: Spelling (cspell, pinned; real Azure terms go in cspell.json)
         if: ${{ !cancelled() }}
         run: |
