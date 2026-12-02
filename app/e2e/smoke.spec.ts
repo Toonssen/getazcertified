@@ -45,6 +45,18 @@ test("footer links to the public repo and credits ghcertified", async ({ page })
   await expect(footer.getByRole("link", { name: "ghcertified" })).toBeVisible();
 });
 
+test("content policy is linked from the footer and gives the private report address", async ({ page }) => {
+  await page.goto("/en/");
+  await page.locator("footer").getByRole("link", { name: "Content policy" }).click();
+  await expect(page).toHaveURL(/\/en\/content-policy\/?$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Content policy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Report a question" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "hello@getazcertified.com" })).toHaveAttribute(
+    "href",
+    "mailto:hello@getazcertified.com",
+  );
+});
+
 test("privacy page is linked from the footer and names the contact", async ({ page }) => {
   await page.goto("/en/");
   await page.locator("footer").getByRole("link", { name: "Privacy" }).click();
