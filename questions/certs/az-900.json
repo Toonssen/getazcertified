@@ -1,0 +1,55 @@
+{
+  "id": "az-900",
+  "title": "Azure Fundamentals (AZ-900)",
+  "description": "Cloud concepts, core Azure architecture and services, and Azure management and governance for people new to Azure.",
+  "status": "live",
+  "wip": true,
+  "level": "fundamentals",
+  "study_guide": "2026-07-20",
+  "study_guide_url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-900",
+  "color": 3,
+  "icon": "cloud",
+  "domains": [
+    {
+      "id": "cloud-concepts",
+      "name": "Describe cloud concepts",
+      "weight": [
+        25,
+        30
+      ],
+      "skill_areas": [
+        "cloud-computing",
+        "cloud-benefits",
+        "cloud-service-types"
+      ]
+    },
+    {
+      "id": "architecture-services",
+      "name": "Describe Azure architecture and services",
+      "weight": [
+        35,
+        40
+      ],
+      "skill_areas": [
+        "core-architecture",
+        "compute-networking",
+        "storage-services",
+        "identity-security"
+      ]
+    },
+    {
+      "id": "management-governance",
+      "name": "Describe Azure management and governance",
+      "weight": [
+        30,
+        35
+      ],
+      "skill_areas": [
+        "cost-management",
+        "governance-compliance",
+        "management-tools",
+        "monitoring-tools"
+      ]
+    }
+  ]
+}
