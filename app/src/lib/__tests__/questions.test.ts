@@ -107,6 +107,7 @@ describe("certification registry", () => {
     const { getCertCatalog } = await import("../questions");
     const az = getCertCatalog().find((c) => c.cert === "az-104");
     expect(az).toMatchObject({ title: "Azure Administrator (AZ-104)", color: 1, icon: "server-cog", status: "live" });
+    expect(az?.wip).toBe(false);
     expect(az?.description.length).toBeGreaterThan(20);
     expect(az?.questionCount).toBeGreaterThan(100);
   });

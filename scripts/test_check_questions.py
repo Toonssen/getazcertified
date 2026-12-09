@@ -3,6 +3,7 @@
 import re
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import check_questions as cq
@@ -349,6 +350,18 @@ class CertRegistryTests(unittest.TestCase):
         _, errs = cq.load_certs(self.dir)
         self.assertTrue(any("not valid JSON" in e for e in errs), errs)
 
+    def test_wip_flag_is_a_boolean_on_live_certs_only(self):
+        _, errs = self.certs(status="live", wip=True)
+        self.assertEqual(errs, [])
+        for f in self.dir.glob("*.json"):
+            f.unlink()
+        _, errs = self.certs(status="live", wip="yes")
+        self.assertTrue(any("wip must be true" in e for e in errs), errs)
+        for f in self.dir.glob("*.json"):
+            f.unlink()
+        _, errs = self.certs(status="draft", wip=True)
+        self.assertTrue(any("wip only goes with status \"live\"" in e for e in errs), errs)
+
     def test_bad_weight(self):
         _, errs = self.certs(domains=[{"id": "d", "name": "D", "weight": [30, 20], "skill_areas": ["a"]}])
         self.assertTrue(any("weight must be [min, max]" in e for e in errs), errs)
@@ -368,6 +381,15 @@ class CrossFileTests(unittest.TestCase):
     def test_live_cert_needs_enough_questions(self):
         errs = cq.check_certs([self.q("az-104", f"{n:03d}") for n in range(1, 5)])
         self.assertTrue(any("needs at least 20 questions" in e for e in errs), errs)
+
+    def test_wip_live_cert_may_stay_under_the_minimum(self):
+        wip = {"az-900": dict(GOOD_CERT, id="az-900", status="live", wip=True)}
+        plain = {"az-900": dict(GOOD_CERT, id="az-900", status="live")}
+        qs = [self.q("az-900", f"{n:03d}") for n in range(1, 11)]
+        with mock.patch.object(cq, "CERTS", wip):
+            self.assertEqual(cq.check_certs(qs), [])
+        with mock.patch.object(cq, "CERTS", plain):
+            self.assertTrue(any("needs at least 20 questions" in e for e in cq.check_certs(qs)))
 
     def test_folder_without_registry_entry(self):
         qs = [self.q("az-104", f"{n:03d}") for n in range(1, 21)] + [self.q("zz-999", "001")]
@@ -422,6 +444,10 @@ class ReadmeTableTests(unittest.TestCase):
         self.assertEqual(cq.check_readme_tables(certs=draft), [])
         live = {"az-900": dict(draft["az-900"], status="live")}
         self.assertEqual(len(cq.check_readme_tables(certs=live)), 1)
+
+    def test_wip_cert_needs_no_table(self):
+        wip = {"az-900": {"status": "live", "wip": True, "domains": [{"name": "Describe cloud concepts", "weight": [25, 30], "skill_areas": ["cloud"]}]}}
+        self.assertEqual(cq.check_readme_tables(certs=wip), [])
 
     def test_drift_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

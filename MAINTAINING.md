@@ -59,6 +59,9 @@ question's id).
   click, or push to their branch if they allowed edits, rather than asking for another round.
 - A new certification stays `draft` until it has at least 20 questions over its skill groups. Going `live` is a
   maintainer PR that also adds its skill-area table to `questions/README.md`.
+  Exception: `"status": "live"` with `"wip": true` publishes fewer than 20 questions, marked as work in progress on
+  the catalog card. The checker skips the 20-question rule and the README table for it; drop `wip` (and add the table)
+  once the cert reaches 20 questions.
 - Several maintainer PRs that build on each other: chain their bases and link them as a GitHub stack with the
   [`gh stack`](https://github.com/github/gh-stack) extension (`GH_REPO=Toonssen/getazcertified gh stack link 52 53 54`,
   bottom first; it doesn't take `-R`). Linking also runs the checks on every PR in the stack, not just the bottom one.

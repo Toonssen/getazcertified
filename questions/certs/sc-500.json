@@ -1,0 +1,66 @@
+{
+  "id": "sc-500",
+  "title": "Cloud and AI Security Engineer (SC-500)",
+  "description": "Implementing end-to-end security controls for identity, data, networks, compute, AI workloads and security posture in Azure.",
+  "status": "live",
+  "wip": true,
+  "level": "associate",
+  "study_guide": "2026-11-30",
+  "study_guide_url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/sc-500",
+  "color": 2,
+  "icon": "shield-check",
+  "domains": [
+    {
+      "id": "identity-governance",
+      "name": "Manage identity, access, and governance",
+      "weight": [
+        20,
+        25
+      ],
+      "skill_areas": [
+        "entra-access",
+        "key-vault",
+        "governance-compliance"
+      ]
+    },
+    {
+      "id": "storage-db-network",
+      "name": "Secure storage, databases, and networking",
+      "weight": [
+        25,
+        30
+      ],
+      "skill_areas": [
+        "storage-security",
+        "database-security",
+        "network-security"
+      ]
+    },
+    {
+      "id": "secure-compute",
+      "name": "Secure compute",
+      "weight": [
+        20,
+        25
+      ],
+      "skill_areas": [
+        "ai-security",
+        "server-vm-security",
+        "app-platform-security"
+      ]
+    },
+    {
+      "id": "security-posture",
+      "name": "Manage and monitor security posture",
+      "weight": [
+        20,
+        25
+      ],
+      "skill_areas": [
+        "defender-for-cloud",
+        "sentinel",
+        "security-copilot"
+      ]
+    }
+  ]
+}
