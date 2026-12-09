@@ -1,0 +1,80 @@
+{
+  "id": "az-700",
+  "title": "Azure Network Engineer (AZ-700)",
+  "description": "Designing and implementing core networking, connectivity, application delivery, private access and network security in Azure.",
+  "status": "live",
+  "wip": true,
+  "level": "associate",
+  "study_guide": "2026-07-27",
+  "study_guide_url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-700",
+  "color": 5,
+  "icon": "network",
+  "domains": [
+    {
+      "id": "core-networking",
+      "name": "Design and implement core networking infrastructure",
+      "weight": [
+        25,
+        30
+      ],
+      "skill_areas": [
+        "ip-addressing",
+        "name-resolution",
+        "vnet-routing",
+        "network-monitoring"
+      ]
+    },
+    {
+      "id": "connectivity",
+      "name": "Design, implement, and manage connectivity services",
+      "weight": [
+        20,
+        25
+      ],
+      "skill_areas": [
+        "site-to-site-vpn",
+        "point-to-site-vpn",
+        "expressroute",
+        "virtual-wan"
+      ]
+    },
+    {
+      "id": "app-delivery",
+      "name": "Design and implement application delivery services",
+      "weight": [
+        15,
+        20
+      ],
+      "skill_areas": [
+        "load-balancer-traffic-manager",
+        "application-gateway",
+        "front-door"
+      ]
+    },
+    {
+      "id": "private-access",
+      "name": "Design and implement private access to Azure services",
+      "weight": [
+        10,
+        15
+      ],
+      "skill_areas": [
+        "private-link",
+        "service-endpoints"
+      ]
+    },
+    {
+      "id": "network-security",
+      "name": "Design and implement Azure network security services",
+      "weight": [
+        15,
+        20
+      ],
+      "skill_areas": [
+        "nsg-asg",
+        "azure-firewall",
+        "waf"
+      ]
+    }
+  ]
+}
