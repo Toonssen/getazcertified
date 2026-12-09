@@ -89,6 +89,8 @@ and propose the change.
    - Add questions in `questions/en/<exam>/`, starting at `question-001.md`.
 3. Once the set is big enough (at least 20 questions, spread over the skill groups) the maintainer switches it to
    `"live"` and adds its skill-area table to `questions/README.md`. You don't need to edit the README for a draft.
+   A maintainer may also publish a smaller set early with `"status": "live"` plus `"wip": true`; the catalog then
+   marks the certification as work in progress until `wip` is removed.
 
 ## What happens after you open a pull request
 

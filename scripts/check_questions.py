@@ -71,6 +71,11 @@ def load_certs(certs_dir: Path | None = None) -> tuple[dict[str, dict], list[str
             errs.append(f"{where}: id {cid!r} must be the lowercase exam code, e.g. \"az-104\" or \"sc-500\"")
         if c["status"] not in CERT_STATUSES:
             errs.append(f"{where}: status must be \"draft\" (new, hidden on the site) or \"live\" (maintainers only)")
+        if "wip" in c:
+            if c["wip"] is not True:
+                errs.append(f"{where}: wip must be true (or left out once the cert has {MIN_LIVE_QUESTIONS} questions)")
+            elif c["status"] != "live":
+                errs.append(f"{where}: wip only goes with status \"live\" (a draft is already marked as new on the dev site)")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(c["study_guide"])):
             errs.append(f"{where}: study_guide must be the date of the official study guide's skills list, YYYY-MM-DD")
         if c.get("level") not in CERT_LEVELS:
@@ -510,10 +515,10 @@ def check_certs(everyone: list[Question]) -> list[str]:
                 f"file (copy {CERT_EXAMPLE}, set status \"draft\")"
             )
     for cid, c in CERTS.items():
-        if c["status"] == "live" and counts.get(cid, 0) < MIN_LIVE_QUESTIONS:
+        if c["status"] == "live" and not c.get("wip") and counts.get(cid, 0) < MIN_LIVE_QUESTIONS:
             errs.append(
                 f"questions/certs/{cid}.json: status \"live\" needs at least {MIN_LIVE_QUESTIONS} questions "
-                f"({counts.get(cid, 0)} now); keep it \"draft\" until then"
+                f"({counts.get(cid, 0)} now); keep it \"draft\" until then, or set \"wip\": true to show it as work in progress"
             )
     return errs
 
@@ -544,14 +549,15 @@ def check_numbering(everyone: list[Question], report: set[Path] | None = None) -
 def check_readme_tables(readme: Path | None = None, certs: dict | None = None) -> list[str]:
     """questions/README.md repeats each live cert's domains as a table for readers; it must match questions/certs/*.json.
 
-    Draft certs are left out, so proposing one needs no README edit; the maintainer adds the table when it goes live."""
+    Draft and work-in-progress certs are left out, so proposing one needs no README edit; the maintainer adds the table
+    when it goes live for good (wip removed)."""
     readme = readme or QUESTIONS / "README.md"
     if not readme.exists():
         return []
     rows = [l for l in readme.read_text(encoding="utf-8").split("\n") if l.startswith("| ")]
     errs = []
     for cid, c in (certs if certs is not None else CERTS).items():
-        if c.get("status") != "live":
+        if c.get("status") != "live" or c.get("wip"):
             continue
         for d in c["domains"]:
             row = next((r for r in rows if r.startswith(f"| {d['name']} |")), None)
