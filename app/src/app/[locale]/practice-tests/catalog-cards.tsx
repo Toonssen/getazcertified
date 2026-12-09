@@ -16,6 +16,8 @@ interface CertData {
   icon: string;
   /** Draft certs (dev site only) get the Beta badge. */
   draft: boolean;
+  /** Live cert still being filled up: gets the "Work in progress" badge. */
+  wip: boolean;
   questions: number;
 }
 
@@ -71,6 +73,11 @@ export function CatalogCards({ certs, locale }: Props) {
                         <h3 className="font-display text-lg font-bold text-foreground tracking-tight leading-tight">
                           {cert.name}
                         </h3>
+                        {cert.wip && (
+                          <Badge className="text-[10px] px-2 py-0.5 font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                            {t("wip")}
+                          </Badge>
+                        )}
                         {meta.beta && (
                           <Badge className="text-[10px] px-2 py-0.5 font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                             Beta

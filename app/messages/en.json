@@ -56,6 +56,7 @@
   },
   "CatalogCard": {
     "questionsAvailable": "{count} questions",
+    "wip": "Work in progress",
     "start": "Start Practice Test",
     "browseQuestions": "Browse questions individually",
     "questionCountLabel": "Number of questions"

@@ -22,6 +22,8 @@ export interface CertDefinition {
   title: string;
   description: string;
   status: "draft" | "live";
+  /** Live but still short of the 20-question minimum: the catalog card says "Work in progress". */
+  wip?: boolean;
   study_guide: string;
   study_guide_url?: string;
   color: number;
@@ -47,6 +49,7 @@ export interface CertInfo {
   color: number;
   icon: string;
   status: "draft" | "live";
+  wip: boolean;
   questionCount: number;
 }
 
@@ -159,6 +162,7 @@ export function getCertCatalog(
     color: c.color,
     icon: c.icon,
     status: c.status,
+    wip: c.wip === true,
     questionCount: all.filter((q) => q.cert === c.id).length,
   }));
 }

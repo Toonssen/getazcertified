@@ -43,6 +43,7 @@ export default async function PracticeTestsPage({ params }: Props) {
     color: c.color,
     icon: c.icon,
     draft: c.status === "draft",
+    wip: c.wip,
     questions: c.questionCount,
   }));
 
