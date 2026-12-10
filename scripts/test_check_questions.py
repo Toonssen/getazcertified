@@ -279,6 +279,13 @@ class CheckTests(unittest.TestCase):
         errs = cq.check_weights(qs)
         self.assertTrue(any("storage is 90.0%" in e for e in errs))
 
+    def test_weights_skip_wip_cert(self):
+        base = cq.load(write(self.tmp, GOOD))
+        areas = ["storage-accounts"] * 6 + ["entra-users-groups", "arm-bicep", "virtual-networks", "backup-recovery"]
+        qs = [cq.Question(path=base.path, cert="az-104", meta={**base.meta, "skill_area": a}) for a in areas]
+        with mock.patch.dict(cq.CERTS, {"az-104": {**cq.CERTS["az-104"], "wip": True}}):
+            self.assertEqual(cq.check_weights(qs), [])
+
 
 if __name__ == "__main__":
     unittest.main()
