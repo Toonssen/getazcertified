@@ -4,7 +4,7 @@ question: |-
 
   You must meet the following requirements:
 
-  - Users are sent to a healthy region, and a failed region is detected and bypassed faster than DNS caching allows.
+  - If a region fails, users are moved to the healthy region without waiting for cached DNS records to expire.
   - Product images are cached at the edge, close to the users.
   - The solution works at the HTTP(S) layer across both regions.
 
@@ -20,10 +20,10 @@ archetype: "best-choice"
 ---
 
 - [x] Azure Front Door
-  > Front Door is a global entry point for web applications, in front of both regions. Caching and fast failover are listed among its Layer-7 capabilities, which matches the failover and caching requirements.
+  > Front Door is a global entry point for web applications, so it can sit in front of both regions. It works at Layer 7 and provides fast failover and caching, which covers all three requirements.
 - [ ] Azure Traffic Manager
-  > Traffic Manager works through DNS, so it balances at the domain level and doesn't handle the traffic itself. DNS caching delays failover, and it gives you no Layer-7 features such as caching.
+  > Traffic Manager uses DNS to send clients to an endpoint, so the traffic doesn't pass through it. Cached DNS answers can delay failover, and Traffic Manager has no Layer-7 features such as caching.
 - [ ] Azure Application Gateway
-  > Application Gateway is a regional service. The page says that routing to back ends in several regions makes one region a single point of failure and adds latency, and it lists caching and fast failover with Front Door, not Application Gateway.
+  > Application Gateway is a regional service. One gateway routing to both regions would be a single point of failure in its own region and would add latency for traffic that has to pass through it to the other one. Global failover with edge caching is what Front Door is for.
 - [ ] Azure Load Balancer
   > Load Balancer works at Layer 4, on TCP and UDP traffic. It has a cross-region topology but doesn't offer the HTTP(S)-layer features the scenario asks for, such as edge caching.
