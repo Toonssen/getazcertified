@@ -15,6 +15,16 @@ for the file format.
 Keep everything for a run in `.claude/local/runs/<YYYY-MM-DD>-<cert>-<slug>/` (gitignored): `plan.md`,
 `sources.md`, `drafts/`, `gates.txt`, `review.md`. A run that dies can resume from these files.
 
+## 0. New certification (only if `questions/certs/<cert>.json` doesn't exist)
+
+1. Add the registry file as in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md#propose-a-new-certification), from
+   **today's** study guide page. If the page has no "skills measured as of" date, use its last-updated date and say so
+   in the hand-off. Take the level from the certification's official title or Microsoft's catalog
+   (`https://learn.microsoft.com/api/catalog/?type=certifications`), not from the exam code.
+2. Add `docs/question-style/<cert>.md`: the cert's voice, pointing to [`az-104.md`](../../../docs/question-style/az-104.md)
+   for the shared format.
+3. A maintainer publishing fewer than 20 questions sets `"status": "live"` and `"wip": true`.
+
 ## 1. Blueprint
 
 1. Read `questions/certs/<cert>.json`: `level` (the difficulty profile), domains, weights, skill areas.
@@ -34,6 +44,11 @@ Keep everything for a run in `.claude/local/runs/<YYYY-MM-DD>-<cert>-<slug>/` (g
 - In `sources.md`, for each question, record the URL and the exact sentences that prove the key, **each planned
   distractor** and each explanation. A claim without a quoted sentence doesn't go in a question (a distractor
   without one can't be explained, so the writer will have to swap it).
+- Quotes must be verbatim. Fetch the page as text (`curl -sL "<learn-url>?accept=text/markdown"`); a fetch tool that
+  summarizes the page is not a source of quotes.
+- When the key depends on what a built-in Azure Policy does, read its definition in
+  [`Azure/azure-policy`](https://github.com/Azure/azure-policy/tree/master/built-in-policies/policyDefinitions): the
+  default and allowed effects decide whether assigning it reports, blocks or changes anything.
 - Quote what the page says, not what you infer from it. If the page doesn't state a "can't", write the question
   about what it does state.
 - Never use another question set (exam items, braindumps, practice tests, courses, other sites) as a source.
@@ -50,7 +65,13 @@ folder and to obey:
 - every explanation sentence backed by a quoted sentence in `sources.md`, **in its own words**: quotes are
   proof, not text to paste (the Learn-run gate catches pasted sentences);
 - no absolute words (*only*, *always*, *never*, *all*) unless the page says them;
-- when the key depends on something being absent (no lock, no other role), the stem says so.
+- when the key depends on something being absent (no lock, no other role), the stem says so;
+- one title per documentation URL across the whole repo (`grep -rh -B1 '<url>' questions/en` shows an existing one);
+  titles at most 40 characters, the first at most 30 when there are two or more;
+- a choose-n stem ends with its question, so "Each correct answer is part of the solution." goes before it;
+- object names that the spell check doesn't know carry a digit (`sqldb-hr01`, not `sqldb-hr`); real Azure terms
+  go in `cspell.json`;
+- vary the opening scenario: don't start question after question with the same stock sentence and object.
 
 ## 4. Gates
 

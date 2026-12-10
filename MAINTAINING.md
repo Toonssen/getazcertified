@@ -62,11 +62,15 @@ question's id).
   Exception: `"status": "live"` with `"wip": true` publishes fewer than 20 questions, marked as work in progress on
   the catalog card. The checker skips the 20-question rule and the README table for it; drop `wip` (and add the table)
   once the cert reaches 20 questions.
+- The proposal issue in `CONTRIBUTING.md` is for contributors; a maintainer adding a certification goes straight to
+  the PR (the `write-questions` skill, step 0).
 - Several maintainer PRs that build on each other: chain their bases and link them as a GitHub stack with the
   [`gh stack`](https://github.com/github/gh-stack) extension (`GH_REPO=Toonssen/getazcertified gh stack link 52 53 54`,
   bottom first; it doesn't take `-R`). Linking also runs the checks on every PR in the stack, not just the bottom one.
   Merging the top PR lands the whole stack on main, bottom up; over the API that's
   `PUT /repos/Toonssen/getazcertified/pulls/<top>/merge-async` with `merge_method=squash` and the head `sha`.
+  The same call on a lower PR lands that PR and those below it. If main moved (a release landed), rebase every branch
+  of the stack onto it and push with `--force-with-lease`.
 - A release PR can't share a stack with other PRs: the stack runs each PR's checks against main, so `check` sees the
   release's app/ files in the PR above it and fails it. Merge a release on its own.
 - Docs-only PRs (CLAUDE.md, MAINTAINING.md, CONTRIBUTING.md, README.md, .claude/, docs/ except docs/question-style/)

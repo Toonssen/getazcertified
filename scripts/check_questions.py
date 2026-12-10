@@ -443,8 +443,8 @@ def check_weights(questions: list[Question]) -> list[str]:
     for q in questions:
         by_cert.setdefault(q.cert, []).append(q)
     for cert, qs in by_cert.items():
-        if cert not in WEIGHTS:
-            continue
+        if cert not in WEIGHTS or CERTS.get(cert, {}).get("wip"):
+            continue  # a wip set is too small to hit the weights
         counts: dict[str, int] = {}
         for q in qs:
             d = domain_of(cert, q.meta.get("skill_area", ""))
