@@ -16,10 +16,10 @@ archetype: "complete-statement"
 ---
 
 - [x] Service health
-  > Service health is the personalized part: it filters to the services and regions you use and sends planned-maintenance notices, along with outage and advisory news, through the alerts you set up.
+  > Service health, one part of Azure Service Health, is tailored to the services and regions you use. It tells you about planned maintenance as well as outages and health advisories, and the alerts you set up deliver those notices to you.
 - [ ] Azure status
-  > Azure status is a global view of all Azure services in all regions, so it isn't filtered to what your company runs.
+  > Azure status shows outages anywhere in Azure, whether or not your company uses the affected service or region, so it doesn't meet the need to leave out unrelated notices.
 - [ ] Azure Advisor
   > Advisor analyzes how your resources are configured and used and recommends improvements in five categories (reliability, security, performance, cost, operational excellence); it gives recommendations, not maintenance notices.
 - [ ] Resource health
-  > Resource health reports the health of individual resources, such as one VM, rather than notices that cover everything you run.
+  > Resource health looks at individual resources, such as one particular VM. The advance notice of planned maintenance for the services and regions you use comes from Service health.
