@@ -1,7 +1,9 @@
 # getazcertified (prod)
 
 Public repo behind **getazcertified.com**: the landing page (`site/`) plus the **sneak peek** of the app (`app/`,
-`questions/`, AZ-104 practice test + question browser, noindex). GPL-3.0.
+`questions/`, practice tests + question browser, noindex). GPL-3.0.
+Certs: AZ-104, plus AZ-900, AZ-700 and SC-500 as small sets (since 2026-12-09) marked `"wip": true` in
+`questions/certs/<id>.json`: live under 20 questions, with a "Work in progress" badge (`MAINTAINING.md` › "Merging").
 
 - **Ownership** (enforced by `check` › "Who may change which paths"):
   - **Questions are owned here** and open to anyone, also from forks: `questions/**` (incl. `questions/certs/*.json`,

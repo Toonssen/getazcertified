@@ -73,6 +73,8 @@ question's id).
   of the stack onto it and push with `--force-with-lease`.
 - A release PR can't share a stack with other PRs: the stack runs each PR's checks against main, so `check` sees the
   release's app/ files in the PR above it and fails it. Merge a release on its own.
+- A `deploy` job that stays **queued** with nothing to approve is stuck on GitHub's side (seen 2026-12-09, five
+  hours): cancel the run, re-run it, then approve.
 - Docs-only PRs (CLAUDE.md, MAINTAINING.md, CONTRIBUTING.md, README.md, .claude/, docs/ except docs/question-style/)
   skip `unit`, `build` and `e2e` (job `changes`); they show as skipped and count as passed.
 - A release PR that changes `supabase/migrations/` changes the live database the moment it merges: the Supabase GitHub
