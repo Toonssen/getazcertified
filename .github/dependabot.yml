@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # One PR for all actions: codeql-action's init and analyze must be the same version.
+    groups:
+      github-actions:
+        patterns: ['*']
   # app/ is a release snapshot of the dev repo: version bumps are made there and arrive by release. No npm PRs here
   # (0 = version updates off); Dependabot alerts and security-update PRs still flag issues, fix them in dev too.
   - package-ecosystem: npm
