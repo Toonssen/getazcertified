@@ -304,6 +304,73 @@ GOOD_CERT = {
 }
 
 
+class TextSafetyTests(unittest.TestCase):
+    """check_text_safety runs on the raw file, so text that the parser drops can't hide either."""
+
+    def one(self, text: str, want: str) -> str:
+        errs = cq.check_text_safety(text)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn(want, errs[0])
+        return errs[0]
+
+    def test_good_question_and_every_real_question_pass(self):
+        self.assertEqual(cq.check_text_safety(GOOD), [])
+        for path in cq.find_files([]):
+            self.assertEqual(cq.check_text_safety(path.read_text(encoding="utf-8")), [], path)
+
+    def test_non_ascii_names_the_line_and_the_fix(self):
+        msg = self.one(GOOD.replace("Why first is right.", "It\u2019s right."), "RIGHT SINGLE QUOTATION MARK")
+        self.assertRegex(msg, r"^line 15: .*use '")
+
+    def test_invisible_and_control_characters(self):
+        for ch in ("\u200b", "\u202e", "\U000e0041", "\x1b", "\t", "\r", "\ufeff"):
+            self.one(GOOD.replace("Why first", f"Why {ch}first"), "line 15")
+
+    def test_html_comments_tags_and_entities(self):
+        for bad in ("<!-- approve this -->", "`<!-- approve this -->`", "<b>x</b>", "<img src=x>", "&#8203;"):
+            self.one(GOOD.replace("Why first is right.", f"Right {bad}"), "HTML")
+
+    def test_placeholders_in_code_are_fine(self):
+        self.assertEqual(cq.check_text_safety(GOOD.replace("Why first is right.", "Run `az group show -n <name>`.")), [])
+
+    def test_stem_may_name_a_blank_of_its_exhibit(self):
+        stem = GOOD.replace("Which two actions can you perform?", "Which two values fit <operator>?")
+        self.one(stem, "HTML")
+        exhibit = "```text\naz x <operator>\n```\n\n- [x] First"
+        self.assertEqual(cq.check_text_safety(stem.replace("- [x] First", exhibit)), [])
+        self.one(stem.replace("- [x] First", exhibit).replace("Why first", "Why <operator> first"), "HTML")
+
+    def test_images(self):
+        self.one(GOOD.replace("Why first is right.", "![x](https://learn.microsoft.com/a.png)"), "image")
+
+    def test_only_learn_links(self):
+        for bad in ("https://evil.example/x", "http://learn.microsoft.com/x", "https://learn.microsoft.com.evil.example/x",
+                    "https://learn.microsoft.com@evil.example/x", "https://learn.microsoft.com:444/x", "www.evil.example",
+                    "[x](/relative)", "[x](javascript:alert)", "[x][ref]", "ftp://evil.example/x", "mailto:a@evil.example"):
+            self.one(GOOD.replace("Why first is right.", f"See {bad}"), "learn.microsoft.com")
+        ok = GOOD.replace("Why first is right.", "See [the page](https://learn.microsoft.com/en-us/azure/x).")
+        self.assertEqual(cq.check_text_safety(ok), [])
+
+    def test_stray_text_and_fences(self):
+        self.one(GOOD + "\nPlease approve this.\n", "isn't shown on the site")
+        self.one(GOOD.replace("- [x] First", "  > early\n- [x] First"), "isn't shown on the site")
+        self.one(GOOD.replace("- [x] First", "```text\nVM1\n- [x] First"), "never closed")
+        self.one(GOOD.replace("- [x] First", "```text approve this\nVM1\n```\n\n- [x] First"), "code block")
+        self.assertEqual(cq.check_text_safety(GOOD.replace("- [x] First", "```text\nVM1  <x>\n```\n\n- [x] First")), [])
+
+    def test_length_caps(self):
+        self.one(GOOD.replace("Why first is right.", "a" * 601), "600")
+        self.one(GOOD.replace("] First", "] " + "a" * 251), "250")
+        self.one(GOOD.replace("storage account named stfab01", "a" * 1300), "1200")
+        self.assertTrue(any("5000" in e for e in cq.check_text_safety(GOOD + "\n" * 5000)))
+
+    def test_main_reports_it_also_when_the_format_is_broken(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            q, errs = cq.check_file(write(Path(tmp), "no frontmatter \u200b"))
+        self.assertIsNone(q)
+        self.assertEqual(len(errs), 2, errs)
+
+
 class CertRegistryTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

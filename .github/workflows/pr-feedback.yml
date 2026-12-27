@@ -4,7 +4,9 @@ name: pr-feedback
 # fix, next free file name, a welcome for first-timers) and add labels. This is the safe split for fork PRs:
 # - `ci` ran the PR's code with a read-only token and left an artifact (job `questions`);
 # - this workflow has the write token but runs only main's code (scripts/pr_feedback.py), never checks out or runs the
-#   PR, reads the event from $GITHUB_EVENT_PATH, and treats the artifact as untrusted text (see the script's docstring).
+#   PR (question files are read through the API, as text), reads the event from $GITHUB_EVENT_PATH, and treats the
+#   artifact as untrusted text (see the script's docstring).
+# It also sets the commit status `contribution-gate`, which the "Protect main" ruleset requires: see scripts/pr_feedback.py.
 
 on:
   workflow_run:
@@ -14,7 +16,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: pr-feedback
+  # One group per ci run: a shared group keeps only the newest waiting run, and a dropped run leaves a PR without its gate.
+  group: pr-feedback-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -26,6 +29,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
