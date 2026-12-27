@@ -19,7 +19,7 @@ name: ci
 on:
   pull_request:
     branches: [ main ]
-    # edited: ticking the originality statement in the description re-runs the checks (job `questions`).
+    # edited: ticking the two promises in the description re-runs the checks (job `questions`).
     types: [ opened, synchronize, reopened, edited ]
   push:
     branches: [ main ]
@@ -97,8 +97,10 @@ jobs:
           set -euo pipefail
           HEAD_REPO=$(jq -r '.pull_request.head.repo.full_name' "$GITHUB_EVENT_PATH")
           changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
-          # Kept in sync with the dev repo's infra/sync-from-prod.sh (CONTRIBUTOR_PATHS).
-          contributor='^(questions/|docs/question-style/|scripts/(test_)?check_questions\.py$|cspell\.json$|CONTRIBUTING\.md$)'
+          # Forks: question files only. This step gives fast feedback; the PR runs its own copy of this file, so the
+          # same rule (FORK_PATH_RE in scripts/pr_feedback.py, status `contribution-gate`) is enforced by main's code.
+          # Not the dev repo's CONTRIBUTOR_PATHS: that lists what this repo owns, not what a fork may change.
+          fork='^questions/en/[a-z]{2,4}-[0-9]{3}/question-[0-9]{3}\.md$'
           release='^(app/|\.node-version$|supabase/)'
           fail() { echo "::error::$1"; printf '%s\n' "$2" | head -20; exit 1; }
           if [[ "$HEAD_REF" == release/* && "$HEAD_REPO" == "$GITHUB_REPOSITORY" ]]; then
@@ -108,8 +110,10 @@ jobs:
             app=$(grep -E "$release" <<<"$changed" || true)
             [[ -z "$app" ]] || fail "The site's code (app/) and database schema (supabase/) are released from the development repo and aren't open to pull requests yet; please open an issue instead (https://github.com/Toonssen/getazcertified/issues/new/choose). Paths:" "$app"
             if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
-              outside=$(grep -vE "$contributor" <<<"$changed" || true)
-              [[ -z "$outside" ]] || fail "Pull requests from a fork can change the questions and their docs (questions/, docs/question-style/, cspell.json, CONTRIBUTING.md, the question checker). For anything else please open an issue. Paths:" "$outside"
+              outside=$(grep -vE "$fork" <<<"$changed" || true)
+              [[ -z "$outside" ]] || fail "Pull requests from a fork can change question files only (questions/en/<exam>/question-NNN.md). For anything else please open an issue: https://github.com/Toonssen/getazcertified/issues/new/choose. Paths:" "$outside"
+              gone=$(git diff --name-only --no-renames --diff-filter=D "origin/${BASE_REF}...HEAD")
+              [[ -z "$gone" ]] || fail "Pull requests from a fork can't delete or rename questions; please open an issue. Paths:" "$gone"
             fi
           fi
           echo "paths: ok"
@@ -185,13 +189,16 @@ jobs:
           [[ -s "$RUNNER_TEMP/questions.txt" ]] || { echo "no question files changed"; exit 0; }
           head_repo=$(jq -r '.pull_request.head.repo.full_name' "$GITHUB_EVENT_PATH")
           [[ "$head_repo" != "$GITHUB_REPOSITORY" ]] || { echo "maintainer branch"; exit 0; }
-          # Same line as .github/pull_request_template.md and STATEMENT_RE in scripts/pr_feedback.py.
-          if jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qE '^\s*[-*] \[[xX]\] The scenario is my own'; then
-            echo "statement ticked"
-          else
-            echo "::error title=Originality statement::Please tick \"The scenario is my own, written from Microsoft Learn\" in the pull request description. We only publish original questions (CONTENT_POLICY.md)."
-            exit 1
-          fi
+          # The start of both promises in .github/pull_request_template.md (STATEMENTS in scripts/pr_feedback.py, which
+          # checks the full lines from main's code).
+          body=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")
+          for promise in "The scenario is my own, written from Microsoft Learn" "I have the right to share this"; do
+            grep -qE "^\s*[-*] \[[xX]\] $promise" <<<"$body" || {
+              echo "::error title=Two boxes to tick::Please tick both boxes in the pull request description (missing: \"$promise...\"). We only publish original questions (CONTENT_POLICY.md)."
+              exit 1
+            }
+          done
+          echo "both promises ticked"
       - name: Originality (changed questions vs the rest of their set; scripts/originality.py)
         if: ${{ !cancelled() }}
         run: |

@@ -1,8 +1,11 @@
-<!-- Thanks for contributing! The checks verify the format; this is for what they can't. -->
+<!-- Thanks for contributing! Pull requests can add or change question files only (questions/en/...).
+     No GitHub experience? The form is easier: https://github.com/Toonssen/getazcertified/issues/new?template=new-question.yml -->
 
-**What kind of change?** (keep one) New question · Reword / fix a question · New certification · Docs · Other
+**Why** (for a fix: what was wrong, e.g. "Basic SKU retired", "two answers were both right"):
 
-**Why** (for a reword or fix: what was wrong, e.g. "Basic SKU retired", "two answers were both right"):
+**Please tick both boxes** (put an `x` between the brackets). The checks fail without them; see [CONTENT_POLICY.md](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md).
 
-- [ ] The scenario is my own, written from Microsoft Learn (not copied from an exam, braindump, course or other site; see [CONTENT_POLICY.md](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md))
-- [ ] Every explanation follows from the Learn page(s) in `documentation`
+- [ ] The scenario is my own, written from Microsoft Learn. It is not from a real exam, braindump, course, book or other site, and not from memory of one
+- [ ] I have the right to share this and agree to publish it under GPL-3.0
+
+Reminder: every explanation must follow from the Learn page(s) in `documentation`.

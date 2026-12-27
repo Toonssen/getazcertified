@@ -19,7 +19,9 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -165,6 +167,16 @@ DUMP_SITES_RE = re.compile(
     re.IGNORECASE)
 
 
+# Text rules (check_text_safety): what a question may contain at all, so nothing can hide from a reader or reviewer.
+MAX_FILE, MAX_STEM, MAX_ANSWER, MAX_EXPLANATION = 5000, 1200, 250, 600
+ASCII_FIX = {
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
+}
+URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s)\]>\"'`]*|\b(?:mailto|javascript|data|vbscript):\S+|\bwww\.\S+", re.IGNORECASE)
+LINK_TARGET_RE = re.compile(r"\]\(([^)]*)\)?|\]\[")
+HTML_RE = re.compile(r"<[A-Za-z!/?]|&(?:#\w+|[A-Za-z]\w*);")
+
+
 @dataclass
 class Question:
     path: Path
@@ -276,8 +288,13 @@ def parse_answers(body: str) -> list[tuple[bool, str, str]]:
 
 
 def load(path: Path) -> Question:
+    return load_text(path.read_text(encoding="utf-8"), path)
+
+
+def load_text(text: str, path: Path) -> Question:
+    """Parse a question that may not be on disk (the PR gate reads it from the API); path only names it."""
     cert = path.parent.name
-    meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+    meta, body = parse_frontmatter(text)
     return Question(path=path, cert=cert, meta=meta, answers=parse_answers(body), body=body)
 
 
@@ -419,6 +436,92 @@ def check(q: Question) -> list[str]:
         errs.append("exhibit question has no exhibit block")
     errs += check_exam_fingerprints(q)
     return errs
+
+
+def is_learn_url(url: str) -> bool:
+    """https://learn.microsoft.com/... and nothing that only looks like it (user info, port, longer host)."""
+    try:
+        u = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    return u.scheme == "https" and u.netloc == "learn.microsoft.com" and u.path.startswith("/")
+
+
+def check_text_safety(text: str) -> list[str]:
+    """Rules on the raw file: plain visible text, Learn links only, nothing the site would silently drop."""
+    errs: list[str] = []
+    if len(text) > MAX_FILE:
+        errs.append(f"the file has {len(text)} characters; keep it to {MAX_FILE}")
+    lines = text.split("\n")
+    start = next((i for i, l in enumerate(lines[1:], 1) if l == "---"), 0) if lines[0] == "---" else 0
+    # A fill-in question may name a blank of its own exhibit ("What should you use for <operator>?"); the stem is plain text.
+    blanks = set(re.findall(r"<[a-z][a-z0-9-]*>", "\n".join(re.findall(r"^```[a-z]*\n(.*?)^```$", "\n".join(lines[start + 1:]), re.M | re.S))))
+    fence = 0  # line number of the open code block
+    seen_answer = False
+    for n, line in enumerate(lines, 1):
+        odd = sorted({c for c in line if not " " <= c <= "~"})
+        if odd:
+            c = odd[0]
+            fix = f"use {ASCII_FIX[c]}" if c in ASCII_FIX else "remove it"
+            errs.append(f"line {n}: has a character that isn't plain text (U+{ord(c):04X} {unicodedata.name(c, 'control character')}); {fix}")
+            continue
+        in_body = n > start + 1
+        is_fence = in_body and line.startswith("```")
+        prose = line if fence else re.sub(r"`[^`]*`", "", line)
+        if not in_body:
+            prose = re.sub(r"<[a-z][a-z0-9-]*>", lambda m: "" if m.group(0) in blanks else m.group(0), prose)
+        if "<!--" in line or (not fence and HTML_RE.search(prose)):
+            errs.append(f"line {n}: contains HTML; use plain text (put placeholders such as <name> in `backticks`)")
+        elif not fence and "![" in prose:
+            errs.append(f"line {n}: contains an image; describe it in text or a ```text block")
+        else:
+            targets = [] if fence else [m.group(1) or "" for m in LINK_TARGET_RE.finditer(prose)]
+            if any(not is_learn_url(u) for u in targets + URL_RE.findall(line)):
+                errs.append(f"line {n}: has a link that isn't a full {LEARN_PREFIX} address; link only to Microsoft Learn")
+        if not in_body:
+            continue
+        if is_fence:
+            if not fence and not re.fullmatch(r"```[a-z]{0,12}", line):
+                errs.append(f"line {n}: start a code block with ```text (or ```json, ```bash) and nothing after it")
+            fence = 0 if fence else n
+        elif not fence and line.strip():
+            if ANSWER_RE.match(line):
+                seen_answer = True
+            elif not (seen_answer and line.startswith("  > ")):
+                errs.append(f"line {n}: this text isn't shown on the site; put it in `question` or in an explanation (`  > ...`)")
+    if fence:
+        errs.append(f"line {fence}: this code block is never closed; add a line with ```")
+    try:
+        meta, body = parse_frontmatter(text)
+    except FormatError:
+        return errs  # reported by load
+    if len(str(meta.get("question", ""))) > MAX_STEM:
+        errs.append(f"question has {len(str(meta['question']))} characters; keep it to {MAX_STEM}")
+    for i, (_, answer, why) in enumerate(parse_answers(body), 1):
+        if len(answer) > MAX_ANSWER:
+            errs.append(f"answer {i} has {len(answer)} characters; keep it to {MAX_ANSWER}")
+        if len(why) > MAX_EXPLANATION:
+            errs.append(f"the explanation of answer {i} has {len(why)} characters; keep it to {MAX_EXPLANATION}")
+    return errs
+
+
+def check_source(text: str, path: Path) -> tuple[Question | None, list[str]]:
+    """All rules for one question's text. The question is None when its format can't be parsed."""
+    errs = check_text_safety(text)
+    try:
+        q = load_text(text, path)
+    except FormatError as e:
+        return None, errs + [str(e)]
+    return q, errs + (check(q) if q.cert in CERTS else [])  # an unknown cert is reported once by check_certs
+
+
+def check_file(path: Path) -> tuple[Question | None, list[str]]:
+    try:
+        with path.open(encoding="utf-8", newline="") as fh:  # newline="": keep \r visible to the text rules
+            text = fh.read()
+    except UnicodeDecodeError:
+        return None, ["the file isn't UTF-8 text"]
+    return check_source(text, path)
 
 
 def check_exam_fingerprints(q: Question) -> list[str]:
@@ -682,16 +785,10 @@ def main(argv: list[str] | None = None) -> int:
     problems: list[str] = []
     questions: list[Question] = []
     for path in files:
-        try:
-            q = load(path)
-        except FormatError as e:
-            problems.append(f"{rel_path(path)}: {e}")
-            continue
-        questions.append(q)
-        if q.cert not in CERTS:
-            continue  # reported once by check_certs
-        for err in check(q):
-            problems.append(f"{rel_path(path)}: {err}")
+        q, errs = check_file(path)
+        problems += [f"{rel_path(path)}: {e}" for e in errs]
+        if q is not None:
+            questions.append(q)
     # Rules across questions use every file, also when only some files are checked.
     everyone = [q for q in (questions if not args.files else [load_quiet(p) for p in find_files([])]) if q is not None]
     problems += check_certs(everyone)

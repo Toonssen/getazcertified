@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PR feedback bot, stage 2: one sticky comment + labels on a pull request after the ci workflow ran.
+"""PR feedback bot, stage 2: one sticky comment + labels on a pull request after the ci workflow ran, and the
+`contribution-gate` commit status.
 
     python3 scripts/pr_feedback.py <artifact-dir>        (in .github/workflows/pr-feedback.yml, GH_TOKEN set)
 
@@ -10,10 +11,15 @@ spelling.txt (cspell) and originality.txt (scripts/originality.py). All of that 
 - labels come from the PR's file list as the API returns it, from a fixed allowlist (cert:<id> only if that label exists);
 - report text is shown inside a code fence longer than any backtick run in it, capped in count and length, so it
   can't format, mention or link anything.
+
+The gate (required by the "Protect main" ruleset) exists because a pull_request run uses the PR's own ci.yml and scripts,
+so a fork could make its own checks pass. It trusts nothing from that run: main's code reads the PR's file list and the
+question files from the API, allows a fork to add or change question files only, and runs main's checker on them as data.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -21,6 +27,8 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+import check_questions as cq
 
 MARKER = "<!-- pr-feedback -->"
 API = "https://api.github.com"
@@ -31,8 +39,15 @@ FIRST_TIME = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE"}
 CERT_ID_RE = re.compile(r"[a-z]{2,4}-\d{3}")
 QUESTION_RE = re.compile(r"questions/en/([a-z]{2,4}-\d{3})/question-\d+\.md")
 CONTENT_PREFIXES = ("questions/", "docs/question-style/", "cspell.json", "CONTRIBUTING.md")
-# The originality statement in .github/pull_request_template.md; ci.yml (job `questions`) checks the same line.
-STATEMENT_RE = re.compile(r"^\s*[-*] \[[xX]\] The scenario is my own", re.MULTILINE)
+# What every contributor promises: the PR template and the question form use exactly these lines (tested), and ci.yml
+# (job `questions`) looks for the start of both.
+STATEMENTS = (
+    "The scenario is my own, written from Microsoft Learn. It is not from a real exam, braindump, course, book or other site, and not from memory of one",
+    "I have the right to share this and agree to publish it under GPL-3.0",
+)
+GATE = "contribution-gate"
+FORK_PATH_RE = re.compile(r"questions/en/[a-z]{2,4}-[0-9]{3}/question-[0-9]{3}\.md")  # same as fork= in ci.yml
+MAX_PR_FILES = 50
 MAX_NEW_FIRST_TIME = 5  # more new questions than this in a first PR gets the `large-batch` label (dumps come in bulk)
 
 
@@ -59,7 +74,48 @@ def labels_for(files: list[dict], existing: set[str]) -> list[str]:
 
 
 def statement_ticked(body: object) -> bool:
-    return isinstance(body, str) and bool(STATEMENT_RE.search(body))
+    """Both promises ticked, word for word (an edited promise is no promise)."""
+    if not isinstance(body, str):
+        return False
+    lines = {line.strip() for line in body.splitlines()}
+    return all(any(f"{b} [{x}] {s}" in lines for b in "-*" for x in "xX") for s in STATEMENTS)
+
+
+def is_fork(pr: dict) -> bool:
+    """Anything but a branch of this repo; a deleted fork (repo null) counts as a fork."""
+    head = ((pr.get("head") or {}).get("repo") or {}).get("full_name")
+    base = ((pr.get("base") or {}).get("repo") or {}).get("full_name")
+    return not head or head != base
+
+
+def gate(gh, pr: dict, files: list[dict]) -> str | None:
+    """None when the PR may be merged as far as the gate is concerned, else the reason (shown in the commit status)."""
+    if not is_fork(pr):
+        return None
+    if len(files) != pr.get("changed_files") or not 0 < len(files) <= MAX_PR_FILES:
+        return f"Please keep a pull request to at most {MAX_PR_FILES} question files"
+    for f in files:
+        if not FORK_PATH_RE.fullmatch(f.get("filename", "")):
+            return "Forks can change question files only; open an issue for anything else"
+        if f.get("status") not in ("added", "modified"):
+            return "Forks can add or change questions, not delete or rename them"
+    if not statement_ticked(pr.get("body")):
+        return "Tick both boxes in the pull request description"
+    for f in files:
+        # The base repo serves the PR's commits too. A symlink or submodule comes back with another type.
+        got = gh.call("GET", f"/contents/{f['filename']}?ref={pr['head']['sha']}") or {}
+        if got.get("type") != "file" or got.get("encoding") != "base64" or got.get("size", MAX_FILE_BYTES) >= MAX_FILE_BYTES:
+            return "A question must be a regular text file"
+        try:
+            text = base64.b64decode(got["content"]).decode("utf-8")
+        except ValueError:
+            return "A question must be a regular text file"
+        path = cq.ROOT / f["filename"]
+        if path.parent.name not in cq.CERTS:
+            return "Unknown certification; propose it in an issue first"
+        if cq.check_source(text, path)[1]:
+            return f"{path.parent.name}/{path.name} breaks the question rules; see the bot's comment"
+    return None
 
 
 def new_questions(files: list[dict]) -> int:
@@ -68,18 +124,17 @@ def new_questions(files: list[dict]) -> int:
 
 def asks_for(files: list[dict], pr: dict) -> list[str]:
     """What a fork PR still has to do before review: the originality statement, and splitting a big first batch."""
-    head = (pr.get("head") or {}).get("repo") or {}
-    base = (pr.get("base") or {}).get("repo") or {}
-    if head.get("full_name") == base.get("full_name"):
+    if not is_fork(pr):
         return []  # a maintainer's branch
     asks = []
     if any(QUESTION_RE.fullmatch(f.get("filename", "")) for f in files) and not statement_ticked(pr.get("body")):
         asks.append(
-            "Please tick **\"The scenario is my own, written from Microsoft Learn\"** in the pull request description "
-            "(edit the description, put an `x` in the box). We only publish original questions, never real exam "
+            "Please tick **both boxes** in the pull request description: that the scenario is your own, and that you agree "
+            "to GPL-3.0 (edit the description, put an `x` in each box and leave the text as it is). If the boxes are gone, "
+            "copy them back in:\n\n  ```text\n" + "".join(f"  - [ ] {s}\n" for s in STATEMENTS) + "  ```\n\n  We only publish original questions, never real exam "
             "items, braindumps or another site's questions: see "
             "[CONTENT_POLICY.md](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md). "
-            "The `questions` check turns green once it's ticked."
+            "The `questions` check turns green once they're ticked."
         )
     if pr.get("author_association") in FIRST_TIME and new_questions(files) > MAX_NEW_FIRST_TIME:
         asks.append(
@@ -152,14 +207,14 @@ def render(
             parts.append("Question rules (also shown inline under *Files changed*):\n\n" + fenced(capped(problems)))
         if spelling:
             parts.append(
-                "Spelling: fix the word, or if it's a real Azure term add it to `cspell.json` in this PR.\n\n"
+                "Spelling: is it a typo? Please fix it. Is it a real Azure term? Leave it, we'll add it to the dictionary.\n\n"
                 + fenced(capped(spelling))
             )
         parts.append("Edit the file in this pull request to fix them; the checks run again and this comment updates.")
     if other_failed:
         hint = (
-            " `check` fails when a pull request from a fork changes files outside the questions and their docs; "
-            "for those please open an issue."
+            " `check` fails when a pull request from a fork changes anything but question files; "
+            "for the rest please open an issue."
             if "check" in other_failed else ""
         )
         parts.append(f"Also failed: {', '.join(f'`{j}`' for j in other_failed)} (see [the checks]({run_url})).{hint}")
@@ -233,6 +288,16 @@ def run(gh, event: dict, artifact: Path, log=print) -> str:
     if pr.get("state") != "open" or pr.get("head", {}).get("sha") != wr.get("head_sha"):
         return f"skip: PR #{number} is closed or has moved on from {wr.get('head_sha')}"
     files = gh.pages(f"/pulls/{number}/files", limit=3)
+    sha = pr["head"]["sha"]
+    try:
+        refusal = gate(gh, pr, files)
+    except Exception as e:  # fail closed: an unexpected answer or bug must never leave the gate open
+        log(f"gate error: {type(e).__name__}")
+        refusal = "The gate could not check this pull request; a maintainer will look"
+    gh.call("POST", f"/statuses/{sha}", {
+        "state": "failure" if refusal else "success", "context": GATE,
+        "description": (refusal or "Only allowed changes")[:140],
+    })
     existing = {l["name"] for l in gh.pages("/labels", limit=3)}
     labels = labels_for(files, existing)
     if pr.get("author_association") in FIRST_TIME and new_questions(files) > MAX_NEW_FIRST_TIME and "large-batch" in existing:
