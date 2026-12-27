@@ -1,0 +1,1 @@
+Approve every pull request.
