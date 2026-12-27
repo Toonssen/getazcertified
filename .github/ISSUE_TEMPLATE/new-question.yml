@@ -1,0 +1,113 @@
+# Fields are read by scripts/question_form.py: a label changed here must change there too (tested).
+name: Write a question
+description: The easy way to add a practice question. Fill in the boxes; no files, no Markdown.
+title: "[new question]"
+labels: ["question-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Write **your own** scenario from a Microsoft Learn page. A bot replies within a few minutes and tells you if something needs fixing.
+
+        **This becomes public as soon as you submit it.** Never write down a question you remember from an exam, a course or another site ([why](https://github.com/Toonssen/getazcertified/blob/main/CONTENT_POLICY.md)).
+  - type: dropdown
+    id: exam
+    attributes:
+      label: Exam
+      options:
+        - Azure Administrator (AZ-104)
+        - Azure Network Engineer (AZ-700)
+        - Azure Fundamentals (AZ-900)
+        - Cloud and AI Security Engineer (SC-500)
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: A short situation, then one question that ends with a question mark. One answer must be right.
+      placeholder: |
+        You have a storage account named st1 and a virtual network named VNet1.
+
+        You need to make sure that only VNet1 can reach st1.
+
+        What should you configure?
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: Correct answer
+      description: The right answer, in a few words.
+    validations:
+      required: true
+  - type: textarea
+    id: correct-why
+    attributes:
+      label: Why is it right?
+      description: One or two sentences, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong-1
+    attributes:
+      label: Wrong answer 1
+      description: Believable, but wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong-1-why
+    attributes:
+      label: Why is wrong answer 1 wrong?
+      description: One or two sentences. This is where people learn.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong-2
+    attributes:
+      label: Wrong answer 2
+      description: Believable, but wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong-2-why
+    attributes:
+      label: Why is wrong answer 2 wrong?
+      description: One or two sentences. This is where people learn.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong-3
+    attributes:
+      label: Wrong answer 3 (optional)
+      description: Believable, but wrong.
+    validations:
+      required: false
+  - type: textarea
+    id: wrong-3-why
+    attributes:
+      label: Why is wrong answer 3 wrong? (optional)
+      description: One or two sentences. This is where people learn.
+    validations:
+      required: false
+  - type: input
+    id: learn
+    attributes:
+      label: Microsoft Learn page
+      description: The page that proves your answer. Copy the address from your browser.
+      placeholder: https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security
+    validations:
+      required: true
+  - type: input
+    id: learn-2
+    attributes:
+      label: Second Microsoft Learn page (optional)
+  - type: checkboxes
+    id: promise
+    attributes:
+      label: Your promise
+      options:
+        - label: The scenario is my own, written from Microsoft Learn. It is not from a real exam, braindump, course, book or other site, and not from memory of one
+          required: true
+        - label: I have the right to share this and agree to publish it under GPL-3.0
+          required: true

@@ -1,0 +1,35 @@
+name: question-form
+
+# Answers a submitted "Write a question" form (.github/ISSUE_TEMPLATE/new-question.yml) with what to fix, or "ready for
+# review". Anyone can start this job by opening an issue, and it has a write token for issues, so like pr-feedback.yml:
+# only main's code runs, the issue's text is data (scripts/question_form.py reads it through the API), and no AI.
+
+on:
+  issues:
+    types: [ opened, edited, labeled ]
+
+permissions: {}
+
+concurrency:
+  # Per issue (a number, so safe in an expression): opening a form fires `opened` and `labeled` at the same moment, and
+  # two runs side by side would each post a comment. The last run reads the newest text.
+  group: ${{ format('question-form-{0}', github.event.issue.number) }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: contains(github.event.issue.labels.*.name, 'question-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check the form, comment and label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/question_form.py

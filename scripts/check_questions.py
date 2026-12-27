@@ -447,6 +447,25 @@ def is_learn_url(url: str) -> bool:
     return u.scheme == "https" and u.netloc == "learn.microsoft.com" and u.path.startswith("/")
 
 
+def line_problem(line: str, in_code: bool = False, blanks: frozenset[str] = frozenset()) -> str | None:
+    """What's wrong with one line of text, or None. Also used per field by the question form (question_form.py)."""
+    odd = sorted({c for c in line if not " " <= c <= "~"})
+    if odd:
+        c = odd[0]
+        fix = f"use {ASCII_FIX[c]}" if c in ASCII_FIX else "remove it"
+        return f"has a character that isn't plain text (U+{ord(c):04X} {unicodedata.name(c, 'control character')}); {fix}"
+    prose = line if in_code else re.sub(r"`[^`]*`", "", line)
+    prose = re.sub(r"<[a-z][a-z0-9-]*>", lambda m: "" if m.group(0) in blanks else m.group(0), prose)
+    if "<!--" in line or (not in_code and HTML_RE.search(prose)):
+        return "contains HTML; use plain text (put placeholders such as <name> in `backticks`)"
+    if not in_code and "![" in prose:
+        return "contains an image; describe it in text or a ```text block"
+    targets = [] if in_code else [m.group(1) or "" for m in LINK_TARGET_RE.finditer(prose)]
+    if any(not is_learn_url(u) for u in targets + URL_RE.findall(line)):
+        return f"has a link that isn't a full {LEARN_PREFIX} address; link only to Microsoft Learn"
+    return None
+
+
 def check_text_safety(text: str) -> list[str]:
     """Rules on the raw file: plain visible text, Learn links only, nothing the site would silently drop."""
     errs: list[str] = []
@@ -455,29 +474,16 @@ def check_text_safety(text: str) -> list[str]:
     lines = text.split("\n")
     start = next((i for i, l in enumerate(lines[1:], 1) if l == "---"), 0) if lines[0] == "---" else 0
     # A fill-in question may name a blank of its own exhibit ("What should you use for <operator>?"); the stem is plain text.
-    blanks = set(re.findall(r"<[a-z][a-z0-9-]*>", "\n".join(re.findall(r"^```[a-z]*\n(.*?)^```$", "\n".join(lines[start + 1:]), re.M | re.S))))
+    blanks = frozenset(re.findall(r"<[a-z][a-z0-9-]*>", "\n".join(re.findall(r"^```[a-z]*\n(.*?)^```$", "\n".join(lines[start + 1:]), re.M | re.S))))
     fence = 0  # line number of the open code block
     seen_answer = False
     for n, line in enumerate(lines, 1):
-        odd = sorted({c for c in line if not " " <= c <= "~"})
-        if odd:
-            c = odd[0]
-            fix = f"use {ASCII_FIX[c]}" if c in ASCII_FIX else "remove it"
-            errs.append(f"line {n}: has a character that isn't plain text (U+{ord(c):04X} {unicodedata.name(c, 'control character')}); {fix}")
-            continue
         in_body = n > start + 1
         is_fence = in_body and line.startswith("```")
-        prose = line if fence else re.sub(r"`[^`]*`", "", line)
-        if not in_body:
-            prose = re.sub(r"<[a-z][a-z0-9-]*>", lambda m: "" if m.group(0) in blanks else m.group(0), prose)
-        if "<!--" in line or (not fence and HTML_RE.search(prose)):
-            errs.append(f"line {n}: contains HTML; use plain text (put placeholders such as <name> in `backticks`)")
-        elif not fence and "![" in prose:
-            errs.append(f"line {n}: contains an image; describe it in text or a ```text block")
-        else:
-            targets = [] if fence else [m.group(1) or "" for m in LINK_TARGET_RE.finditer(prose)]
-            if any(not is_learn_url(u) for u in targets + URL_RE.findall(line)):
-                errs.append(f"line {n}: has a link that isn't a full {LEARN_PREFIX} address; link only to Microsoft Learn")
+        if msg := line_problem(line, in_code=bool(fence), blanks=frozenset() if in_body else blanks):
+            errs.append(f"line {n}: {msg}")
+            if msg.startswith("has a character"):
+                continue
         if not in_body:
             continue
         if is_fence:
