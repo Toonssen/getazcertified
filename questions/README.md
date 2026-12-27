@@ -11,8 +11,8 @@ guide, e.g. [`docs/question-style/az-104.md`](../docs/question-style/az-104.md).
 - One question per file, `questions/en/<cert>/question-NNN.md` (zero-padded: `question-042.md`). Numbers run on without
   gaps: use the next free number (CI prints it, and tells you if a file needs renaming).
 - Each certification is described by `questions/certs/<cert>.json` (title, level, study-guide date, skill areas,
-  colour, icon, `draft` or `live`); the site builds its catalog from these files. Certs: `az-104`. How to add one:
-  [CONTRIBUTING.md › Propose a new certification](../CONTRIBUTING.md#propose-a-new-certification).
+  colour, icon, `draft` or `live`); the site builds its catalog from these files. Certs: `az-104`, `az-700`, `az-900`,
+  `sc-500`. Maintainers add these files; to ask for another exam, [open a proposal](https://github.com/Toonssen/getazcertified/issues/new?template=certification.yml).
 
 ## Template
 
@@ -46,6 +46,16 @@ VNet3   West Europe   RG-App
 - [ ] VNet1, VNet2, and VNet3
   > VNet2 is in North Europe. A virtual network can't span regions.
 ````
+
+## Plain text only
+
+A question is plain, visible text. The checker refuses:
+
+- anything but plain ASCII characters (it names the character; curly quotes and long dashes are the usual ones)
+- HTML, comments and images
+- links to anything but `https://learn.microsoft.com/`
+- text outside the question, the answers, their explanations and code blocks: the site would silently drop it
+- very long text: question 1200 characters, answer 250, explanation 600, file 5000
 
 ## Frontmatter
 
@@ -134,8 +144,8 @@ python3 -m unittest discover -s scripts       # the checker's own tests
 ```
 
 In a pull request, CI runs these on the files you changed: problems show **inline on your diff** ("Files changed"
-tab) and in a comment on the PR, with the fix and the next free file name. Spelling is checked by cspell (`cspell.json`): add real Azure terms
-there, don't misspell around it.
+tab) and in a comment on the PR, with the fix and the next free file name. Spelling is checked by cspell (`cspell.json`): a maintainer adds
+real Azure terms there, so leave those as they are.
 
 ## Originality
 

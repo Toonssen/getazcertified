@@ -33,6 +33,13 @@ class IssueFormTests(unittest.TestCase):
             text = form.read_text(encoding="utf-8")
             self.assertRegex(text, r"(?m)^labels: \[", f"{form.name}: give the form a label")
 
+    def test_unquoted_text_has_no_colon(self):
+        """`about: The guide: how to` is invalid YAML, and GitHub then drops the form without a word."""
+        for form in FORMS.glob("*.yml"):
+            for n, line in enumerate(form.read_text(encoding="utf-8").splitlines(), 1):
+                m = re.match(r"^\s*(?:- )?(?:name|about|description|label|placeholder): ([^\"'|>].*)$", line)
+                self.assertFalse(m and re.search(r": |:$| #", m.group(1)), f"{form.name}:{n}: put quotes around this text")
+
 
 if __name__ == "__main__":
     unittest.main()

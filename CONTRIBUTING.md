@@ -1,38 +1,61 @@
 # Contributing to getazcertified
 
-Thanks for helping! getazcertified is a free set of **original** practice questions for Azure certifications, each
-backed by Microsoft Learn. You don't need to install anything: everything below works in the browser.
-
-| I want to… | Do this | Takes |
-|---|---|---|
-| Report a wrong or unclear question | Click **Report** on the question on getazcertified.com, or [open the form](https://github.com/Toonssen/getazcertified/issues/new?template=question-problem.yml) | 2 min |
-| Suggest a topic that needs questions | [Suggest a topic](https://github.com/Toonssen/getazcertified/issues/new?template=question-topic.yml) | 2 min |
-| Write a new question | [Add a question](#add-a-question) | 15–30 min |
-| Improve or reword a question | [Edit a question](#improve-or-reword-a-question) | 5–10 min |
-| Add a whole certification | [Propose a new certification](#propose-a-new-certification) | an issue first |
-| Report a website bug | [Site bug](https://github.com/Toonssen/getazcertified/issues/new?template=site-bug.yml) | 2 min |
-
-**New here?** Pick a [good first issue](https://github.com/Toonssen/getazcertified/labels/good%20first%20issue): each
-one is a topic that needs a question, with the skill area and a Learn page to start from. Comment "I'd like to take
-this" so nobody else starts on it at the same time.
-
-## The rules (short)
-
-1. **Original only.** Write your own scenario from the Microsoft Learn docs and the official study guide. Never copy or
-   rebuild real exam questions, braindumps, or questions from other sites or courses. Use your own invented names: the
-   checks reject the company names and wording that real exam items use. Details: [CONTENT_POLICY.md](CONTENT_POLICY.md).
-2. **Backed by Learn.** Every explanation must follow from the one to three Learn pages you cite.
-3. **Explain every answer**, the wrong ones too: why it's wrong is where people learn.
-
-How a good question reads: the [exam writing rules](docs/question-style/exam-writing-rules.md), then the style guide,
-[`docs/question-style/az-104.md`](docs/question-style/az-104.md). The full file format: [`questions/README.md`](questions/README.md).
+Thanks for helping! You need a free GitHub account and a browser. Nothing to install.
 
 ## Add a question
 
-1. Open [`questions/en/az-104/`](questions/en/az-104), click **Add file › Create new file**.
-2. Name it `question-NNN.md` with the next free number (the highest number in the folder + 1). Not sure? Pick any
-   number; CI tells you the right one.
-3. Paste this template and fill it in:
+1. **[Open the form](https://github.com/Toonssen/getazcertified/issues/new?template=new-question.yml).**
+2. **Fill it in**, using a [Microsoft Learn](https://learn.microsoft.com/en-us/azure/) page as your source.
+3. **Tick the two boxes and submit.**
+
+A bot replies within a few minutes: ready for review, or what to fix. To fix something, edit your form; it's checked again.
+
+**No idea what to write about?** Pick a [starter topic](https://github.com/Toonssen/getazcertified/labels/good%20first%20issue). Any exam is welcome: AZ-104,
+AZ-700, AZ-900 and SC-500. The last three are still small, so they need you most.
+
+## Three rules, no exceptions
+
+1. **Your own work.** Never send in a question from a real exam (not even from memory), a braindump, a course, a book or
+   another site. Invent your own situation and names. Why: [CONTENT_POLICY.md](CONTENT_POLICY.md).
+2. **Backed by Microsoft Learn.** The page you link must prove your answer and your explanations.
+3. **Explain every answer**, the wrong ones too. That's where people learn.
+
+What you send in is public at once, and you agree to publish it under [GPL-3.0](LICENSE).
+
+## Other ways to help
+
+| I want to... | Do this |
+|---|---|
+| Report a wrong or unclear question | Click **Report** on the question on getazcertified.com, or [use this form](https://github.com/Toonssen/getazcertified/issues/new?template=question-problem.yml) |
+| Suggest a topic | [Suggest a topic](https://github.com/Toonssen/getazcertified/issues/new?template=question-topic.yml) |
+| Ask for another exam | [Propose a certification](https://github.com/Toonssen/getazcertified/issues/new?template=certification.yml) |
+| Report a website bug, or an idea | [Website form](https://github.com/Toonssen/getazcertified/issues/new?template=site-bug.yml) |
+| Report suspected exam content | Email us, please not in public: [how](CONTENT_POLICY.md#report-suspected-exam-content) |
+
+## What happens next
+
+1. The bot checks the form of your question.
+2. A maintainer checks that it's correct, original, clear and fair. Expect a first reply within 3 days and a decision
+   within a week.
+3. Once accepted, it goes live on getazcertified.com with the next release.
+
+---
+
+## For GitHub users: pull requests
+
+Prefer editing files? You can, for question files only (`questions/en/<exam>/question-NNN.md`). Anything else: please
+open an issue.
+
+### Improve or reword a question
+
+Click **Improve** on the question in the [question browser](https://getazcertified.com/en/questions/az-104). Edit the
+file, choose **Propose changes**, then **Create pull request**. Say why, and keep the file name: people's progress is
+tied to it.
+
+### Write one as a file
+
+Use this for several right answers, Yes/No questions or a table; the form can't do those. Add
+`questions/en/<exam>/question-NNN.md` with the next free number (the bot tells you which):
 
 ````markdown
 ---
@@ -59,57 +82,12 @@ archetype: "best-choice"
   > DNS only resolves names; it doesn't block access from other networks.
 ````
 
-   - `question`: one line per paragraph, blank line between paragraphs, indented two spaces.
-   - `documentation`: one to three Learn pages, each a short `title` (max 40 characters; 30 for the first when you list
-     several) and its `url`. Use the same title as other questions that cite the same page.
-   - `skill_area`, `archetype`: pick from the lists in [`questions/README.md`](questions/README.md#frontmatter).
-   - Answers: `- [x]` correct, `- [ ]` wrong, each followed by an explanation line starting with `  > `.
-4. Click **Commit changes… › Propose changes**, then **Create pull request**. GitHub makes the fork for you.
+- `skill_area` and `study_guide` come from the exam's file in [`questions/certs/`](questions/certs).
+- The full format is in [`questions/README.md`](questions/README.md); how a good question reads is in the
+  [writing rules](docs/question-style/exam-writing-rules.md).
+- **Tick both boxes in the pull request description**, or the checks fail.
 
-## Improve or reword a question
+The first time, a maintainer has to start the checks for you. Problems show up on your changes and in a comment. Fix them
+in the same pull request and the checks run again.
 
-Found a clearer way to say it, an outdated fact or a weak distractor? Click **Improve** on the question in the
-[question browser](https://getazcertified.com/en/questions/az-104): it opens the file in GitHub's editor. Edit in place
-and propose the change.
-
-- Keep the file name: it's the question's id, and people's progress is tied to it.
-- Explanations must still follow from the cited pages; add or swap a Learn link if the facts come from elsewhere.
-- Say **why** in the pull request ("Basic SKU retired", "two answers were both right", "stem was ambiguous").
-
-## Propose a new certification
-
-1. [Open a certification proposal](https://github.com/Toonssen/getazcertified/issues/new?template=certification.yml)
-   first, so we can agree on it before you write questions.
-2. Then, in a pull request:
-   - Add `questions/certs/<exam>.json`, copied from [`questions/certs/az-104.json`](questions/certs/az-104.json):
-     exam code as `id` (e.g. `sc-500`), title, one-sentence description, `level` (`fundamentals`, `associate`,
-     `expert` or `specialty`, see [exam writing rules](docs/question-style/exam-writing-rules.md#difficulty-profiles)), the study guide's date and skill groups
-     (with their weights and your skill-area names), a colour slot 1–8 and an icon from the list CI gives you.
-     Keep `"status": "draft"`: draft certifications aren't shown on the site yet.
-   - Add questions in `questions/en/<exam>/`, starting at `question-001.md`.
-3. Once the set is big enough (at least 20 questions, spread over the skill groups) the maintainer switches it to
-   `"live"` and adds its skill-area table to `questions/README.md`. You don't need to edit the README for a draft.
-   A maintainer may also publish a smaller set early with `"status": "live"` plus `"wip": true`; the catalog then
-   marks the certification as work in progress until `wip` is removed.
-
-## What happens after you open a pull request
-
-- **Checks run automatically.** First-time contributors wait for a maintainer to start them (one click, a GitHub
-  safety rule). Problems show **inline on your changes** (the *Files changed* tab) and in a bot comment that says what
-  to fix and the next free file name. Fix them by editing the file in your pull request; the checks run again.
-- The checks cover the format, the rules above, the Learn links (they must load) and spelling (add real Azure terms to
-  [`cspell.json`](cspell.json)).
-- A maintainer then reviews the **content**: is it correct, original, clear and fair? Expect a first reply within 3
-  days and a decision within a week ([MAINTAINING.md](MAINTAINING.md) has the review checklist).
-
-Want to run the checks yourself? `python3 scripts/check_questions.py` (Python 3 only, no packages).
-
-## The website
-
-The site's code isn't open for pull requests yet: please [open an issue](https://github.com/Toonssen/getazcertified/issues/new?template=site-bug.yml)
-for bugs and ideas.
-
-## License
-
-By contributing you agree that your contribution is licensed under the project's [GPL-3.0 license](LICENSE).
 getazcertified is not affiliated with or endorsed by Microsoft.

@@ -17,8 +17,10 @@ Keep everything for a run in `.claude/local/runs/<YYYY-MM-DD>-<cert>-<slug>/` (g
 
 ## 0. New certification (only if `questions/certs/<cert>.json` doesn't exist)
 
-1. Add the registry file as in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md#propose-a-new-certification), from
-   **today's** study guide page. If the page has no "skills measured as of" date, use its last-updated date and say so
+1. Add the registry file, copied from [`az-104.json`](../../../questions/certs/az-104.json) and filled in from
+   **today's** study guide page: exam code, title, one-sentence description, `level`, study-guide date, skill groups with
+   weights and skill areas, a free colour slot and an icon the checker allows. When it goes live, add it to the exam list in
+   `.github/ISSUE_TEMPLATE/new-question.yml`. If the page has no "skills measured as of" date, use its last-updated date and say so
    in the hand-off. Take the level from the certification's official title or Microsoft's catalog
    (`https://learn.microsoft.com/api/catalog/?type=certifications`), not from the exam code.
 2. Add `docs/question-style/<cert>.md`: the cert's voice, pointing to [`az-104.md`](../../../docs/question-style/az-104.md)

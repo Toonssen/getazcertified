@@ -27,4 +27,4 @@ body:
     attributes:
       label: Writing it yourself?
       options:
-        - label: I'd like to write questions for this topic (see CONTRIBUTING.md)
+        - label: I'd like to write a question for this topic (use the "Write a question" form)

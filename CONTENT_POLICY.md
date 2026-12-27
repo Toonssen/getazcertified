@@ -17,7 +17,8 @@ If you remember a question from an exam, don't write it down: write a new scenar
 
 ## How we keep it out
 
-- Every contributor confirms in the pull request that the scenario is their own.
+- Every contributor ticks two promises, in the form or the pull request: the scenario is their own and not from an exam,
+  braindump, course, book or other site, and they may share it under GPL-3.0. Without both, nothing is accepted.
 - Automatic checks reject wording and company names that real exam items use, and flag a question that is very close
   to one we already have.
 - A maintainer reviews every question for correctness *and* originality before it is published.
